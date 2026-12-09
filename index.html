@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中清 員工預排休假表 - A4橫向列印版</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* 基礎字體設定 */
+    body {
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* A4 橫向預覽紙張容器 */
+    .a4-sheet {
+      width: 281mm; /* 297mm - 16mm (左右各 8mm 邊界) */
+      min-height: 198mm; /* 210mm - 12mm (上下各 6mm 邊界) */
+      background: #ffffff;
+      margin: 0 auto;
+      padding: 4mm 5mm;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4mm;
+      box-sizing: border-box;
+    }
+
+    /* 預排休假表核心樣式 (34 欄固定精準對齊，專為三個月 27 列單頁 A4 橫向緊湊精算) */
+    .schedule-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11.5px;
+      color: #111111;
+      background-color: #ffffff;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+      border: 1px solid #222222;
+      text-align: center;
+      vertical-align: middle;
+      padding: 0;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    /* 欄位寬度精準分配 (總計 100%) */
+    .col-dept { width: 3.1%; }
+    .col-name { width: 5.3%; }
+    .col-day  { width: 2.82%; } /* 31 欄 * 2.82% = 87.42% */
+    .col-total { width: 4.18%; }
+
+    /* 各列高度精算，確保連續三個月 (共 27 列) 完整塞入單張 A4 橫向不跨頁 */
+    .row-title th,
+    .row-title td {
+      height: 22px;
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .row-date th,
+    .row-date td {
+      height: 18px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+
+    .row-week th,
+    .row-week td {
+      height: 18px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .row-emp td {
+      height: 25px;
+      font-size: 12px;
+    }
+
+    /* 直書部門名稱 */
+    .dept-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 3px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 2px 0 !important;
+      user-select: none;
+    }
+
+    /* 紅字假日樣式 */
+    .is-holiday-text {
+      color: #d90000 !important;
+      font-weight: 700 !important;
+    }
+
+    .show-holiday-bg .is-holiday-bg {
+      background-color: #fff5f5 !important;
+    }
+
+    /* 紙本特有的右上至左下淡灰色對角斜線 */
+    .show-diagonal .diagonal-cell {
+      background-image: linear-gradient(
+        to bottom right,
+        transparent calc(50% - 0.6px),
+        #cbd5e1 calc(50% - 0.6px),
+        #cbd5e1 calc(50% + 0.6px),
+        transparent calc(50% + 0.6px)
+      );
+    }
+
+    /* 可點擊切換假日的表頭互動提示 */
+    .date-clickable {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      position: relative;
+    }
+    .date-clickable:hover {
+      background-color: #e2e8f0 !important;
+    }
+    .show-holiday-bg .date-clickable.is-holiday-bg:hover {
+      background-color: #fee2e2 !important;
+    }
+
+    /* 編輯格樣式 */
+    .editable-cell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      padding: 0 1px;
+      font-size: 9.5px;
+      line-height: 1.05;
+      word-break: break-all;
+      white-space: pre-wrap;
+      cursor: text;
+    }
+
+    .editable-cell:focus {
+      background-color: rgba(239, 246, 255, 0.9);
+      box-shadow: inset 0 0 0 1.5px #3b82f6;
+    }
+
+    .top-right-total {
+      font-size: 12px;
+      font-weight: 700;
+      color: #d90000;
+    }
+
+    .top-right-total.is-auto-hint {
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    /* 自訂 Tooltip */
+    .date-clickable[data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 400;
+      padding: 3px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      z-index: 50;
+      pointer-events: none;
+      margin-bottom: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    /* ==================== A4 橫向單頁精準列印專屬樣式 ==================== */
+    @page {
+      size: A4 landscape;
+      margin: 6mm 8mm;
+    }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+      }
+
+      .a4-sheet {
+        width: 100% !important;
+        min-height: auto !important;
+        height: 196mm !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        gap: 3.5mm !important;
+        page-break-inside: avoid;
+      }
+
+      .schedule-table {
+        font-size: 8.8pt !important;
+        page-break-inside: avoid;
+      }
+
+      .row-title th,
+      .row-title td {
+        height: 20px !important;
+        font-size: 10pt !important;
+      }
+
+      .row-date th,
+      .row-date td,
+      .row-week th,
+      .row-week td {
+        height: 16.5px !important;
+        font-size: 8.5pt !important;
+      }
+
+      .row-emp td {
+        height: 23.5px !important;
+      }
+
+      .editable-cell:focus {
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+
+      .date-clickable[data-tooltip]:hover::after {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 操作控制面板 (列印時隱藏) ==================== -->
+  <header class="no-print bg-white border-b border-slate-200 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2.5">
+      <!-- 第一列：標題、年月控制、翻季按鈕與列印按鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-red-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            休
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">員工預排休假表產生器</h1>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-100 text-red-700">連續三個月版</span>
+            </div>
+            <p class="text-xs text-slate-500">台灣國定假日自動標紅 • 自動暫存 • A4 橫向單頁精準列印</p>
+          </div>
+        </div>
+
+        <!-- 起始年月與翻季選擇器 -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1.5 rounded-xl border border-slate-200">
+          <button id="btnPrevQuarter" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition" title="往前推三個月">
+            ◀◀ 上三個月
+          </button>
+
+          <button id="btnPrevMonth" type="button" class="px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition" title="往前推一個月">
+            ◀
+          </button>
+
+          <select id="selectYear" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <!-- JS 動態填入年份 -->
+          </select>
+
+          <select id="selectMonth" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <!-- JS 動態填入月份 -->
+          </select>
+
+          <button id="btnNextMonth" type="button" class="px-2 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition" title="往後推一個月">
+            ▶
+          </button>
+
+          <button id="btnNextQuarter" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium transition" title="往後推三個月">
+            下三個月 ▶▶
+          </button>
+        </div>
+
+        <!-- 列印按鈕 -->
+        <div class="flex items-center gap-2">
+          <button id="btnPrint" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v4H6v-4z" />
+            </svg>
+            列印 (A4 橫向)
+          </button>
+        </div>
+      </div>
+
+      <!-- 第二列：表單文字設定、顯示開關、人員管理與重置功能 -->
+      <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <label class="flex items-center gap-1.5 text-slate-700">
+            <span class="font-medium text-slate-500">標題</span>
+            <input id="inputTitle" type="text" value="中清 員工預排休假表" class="w-40 px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800" />
+          </label>
+
+          <label class="flex items-center gap-1.5 text-slate-700">
+            <span class="font-medium text-slate-500">部門</span>
+            <input id="inputDept" type="text" value="毛巾部" class="w-20 px-2 py-1 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800" />
+          </label>
+
+          <button id="btnToggleEmpPanel" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition">
+            👥 管理人員 (<span id="empCountBadge">6</span>)
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+            <input id="chkDiagonal" type="checkbox" checked class="w-3.5 h-3.5 rounded text-slate-700 focus:ring-slate-500" />
+            <span>格子對角斜線 (/)</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+            <input id="chkHolidayBg" type="checkbox" checked class="w-3.5 h-3.5 rounded text-red-600 focus:ring-red-500" />
+            <span>紅字淡底色</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+            <input id="chkAutoTotal" type="checkbox" checked class="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500" />
+            <span>自動計算休假總天數</span>
+          </label>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnClearCells" type="button" class="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-medium transition">
+              清空填寫內容
+            </button>
+            <button id="btnResetDefault" type="button" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition">
+              重置預設名單
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 展開式人員管理面板 -->
+      <div id="empPanel" class="hidden pt-2 border-t border-slate-100 bg-slate-50 p-2.5 rounded-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold text-slate-600">人員名單編輯（即時同步至三張月表並自動儲存）</span>
+          <div class="flex items-center gap-2">
+            <input id="inputNewEmp" type="text" placeholder="輸入新人員姓名" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="btnAddEmp" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">
+              ＋ 新增人員
+            </button>
+          </div>
+        </div>
+        <div id="empListContainer" class="flex flex-wrap gap-2">
+          <!-- JS 動態產生人員標籤 -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 操作提示條 (列印時隱藏) -->
+  <div class="no-print max-w-7xl mx-auto w-full px-4 pt-2.5 pb-1">
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <span>💡 <strong>操作提示：</strong>點擊「日期」或「星期」表頭可切換紅字假日／黑字平日；在排班格輸入含「休」字樣（如 <code>休</code>、<code>特休</code>）會自動累加至右側「共休」欄（亦可手動覆寫）；所有資料皆會自動暫存。</span>
+      <span id="statusToast" class="font-medium text-emerald-700 hidden"></span>
+    </div>
+  </div>
+
+  <!-- ==================== A4 預覽與列印區域 (連續三個月) ==================== -->
+  <main class="preview-wrapper flex-1 w-full overflow-x-auto px-4 py-3">
+    <div id="a4Sheet" class="a4-sheet show-holiday-bg show-diagonal">
+      <!-- JS 動態渲染連續三張月休假表 -->
+    </div>
+  </main>
+
+  <!-- ==================== 自訂確認對話框 (取代 confirm) ==================== -->
+  <div id="confirmModal" class="no-print fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="modalTitle" class="text-base font-bold text-slate-800">確認操作？</h3>
+      <p id="modalDesc" class="text-sm text-slate-600">請確認是否執行此操作。</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+          取消
+        </button>
+        <button id="btnConfirmModal" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "zhongqing_schedule_v2_three_months";
+    const DEFAULT_EMPLOYEES = ["淑惠", "采蓁", "秀慈", "素珍", "佳貝", "小均"];
+
+    /**
+     * 台灣 2025 (114年) ～ 2028 (117年) 完整國定假日與補假資料
+     */
+    const TAIWAN_HOLIDAYS = {
+      // 2025 (民國 114 年)
+      "2025-01-01": "元旦",
+      "2025-01-27": "小年夜",
+      "2025-01-28": "除夕",
+      "2025-01-29": "春節初一",
+      "2025-01-30": "春節初二",
+      "2025-01-31": "春節初三",
+      "2025-02-28": "和平紀念日",
+      "2025-04-03": "兒童節(補假)",
+      "2025-04-04": "兒童節 / 清明節",
+      "2025-05-01": "勞動節",
+      "2025-05-30": "端午節(補假)",
+      "2025-05-31": "端午節",
+      "2025-09-28": "教師節",
+      "2025-09-29": "教師節(補假)",
+      "2025-10-06": "中秋節",
+      "2025-10-10": "國慶日",
+      "2025-10-24": "台灣光復紀念日(補假)",
+      "2025-10-25": "台灣光復紀念日",
+      "2025-12-25": "行憲紀念日",
+
+      // 2026 (民國 115 年)
+      "2026-01-01": "元旦",
+      "2026-02-15": "小年夜",
+      "2026-02-16": "除夕",
+      "2026-02-17": "春節初一",
+      "2026-02-18": "春節初二",
+      "2026-02-19": "春節初三",
+      "2026-02-20": "春節(補假)",
+      "2026-02-27": "和平紀念日(補假)",
+      "2026-02-28": "和平紀念日",
+      "2026-04-03": "兒童節(補假)",
+      "2026-04-04": "兒童節",
+      "2026-04-05": "清明節",
+      "2026-04-06": "清明節(補假)",
+      "2026-05-01": "勞動節",
+      "2026-06-19": "端午節",
+      "2026-09-25": "中秋節",
+      "2026-09-28": "教師節",
+      "2026-10-09": "國慶日(補假)",
+      "2026-10-10": "國慶日",
+      "2026-10-25": "台灣光復紀念日",
+      "2026-10-26": "台灣光復紀念日(補假)",
+      "2026-12-25": "行憲紀念日",
+
+      // 2027 (民國 116 年)
+      "2027-01-01": "元旦",
+      "2027-02-04": "小年夜",
+      "2027-02-05": "除夕",
+      "2027-02-06": "春節初一",
+      "2027-02-07": "春節初二",
+      "2027-02-08": "春節初三",
+      "2027-02-09": "春節(補假)",
+      "2027-02-10": "春節(補假)",
+      "2027-02-28": "和平紀念日",
+      "2027-03-01": "和平紀念日(補假)",
+      "2027-04-04": "兒童節",
+      "2027-04-05": "清明節",
+      "2027-04-06": "兒童節(補假)",
+      "2027-04-30": "勞動節(補假)",
+      "2027-05-01": "勞動節",
+      "2027-06-09": "端午節",
+      "2027-09-15": "中秋節",
+      "2027-09-28": "教師節",
+      "2027-10-10": "國慶日",
+      "2027-10-11": "國慶日(補假)",
+      "2027-10-25": "台灣光復紀念日",
+      "2027-12-24": "行憲紀念日(補假)",
+      "2027-12-25": "行憲紀念日",
+
+      // 2028 (民國 117 年)
+      "2028-01-01": "元旦",
+      "2028-01-25": "小年夜",
+      "2028-01-26": "除夕",
+      "2028-01-27": "春節初一",
+      "2028-01-28": "春節初二",
+      "2028-01-29": "春節初三",
+      "2028-01-31": "春節(補假)",
+      "2028-02-28": "和平紀念日",
+      "2028-04-03": "兒童節(補假)",
+      "2028-04-04": "兒童節 / 清明節",
+      "2028-05-01": "勞動節",
+      "2028-05-28": "端午節",
+      "2028-05-29": "端午節(補假)",
+      "2028-09-28": "教師節",
+      "2028-10-02": "中秋節(補假)",
+      "2028-10-03": "中秋節",
+      "2028-10-10": "國慶日",
+      "2028-10-25": "台灣光復紀念日",
+      "2028-12-25": "行憲紀念日"
+    };
+
+    // 其他年份自動套用的固定國定假日
+    const FIXED_HOLIDAYS = {
+      "01-01": "元旦",
+      "02-28": "和平紀念日",
+      "04-04": "兒童節",
+      "04-05": "清明節",
+      "05-01": "勞動節",
+      "09-28": "教師節",
+      "10-10": "國慶日",
+      "10-25": "台灣光復紀念日",
+      "12-25": "行憲紀念日"
+    };
+
+    const WEEKDAYS_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+    // 預設應用程式狀態 (預設 115年 11月，連續產生 115年11月、115年12月、116年1月)
+    let state = {
+      year: 2026,
+      month: 11,
+      title: "中清 員工預排休假表",
+      dept: "毛巾部",
+      employees: [...DEFAULT_EMPLOYEES],
+      showDiagonal: true,
+      showHolidayBg: true,
+      autoFillTotal: true,
+      manualHolidayOverrides: {},
+      cellData: {},
+      customTopTotals: {},
+      customEmpTotals: {}
+    };
+
+    // DOM 參照
+    const elSelectYear = document.getElementById("selectYear");
+    const elSelectMonth = document.getElementById("selectMonth");
+    const elInputTitle = document.getElementById("inputTitle");
+    const elInputDept = document.getElementById("inputDept");
+    const elChkDiagonal = document.getElementById("chkDiagonal");
+    const elChkHolidayBg = document.getElementById("chkHolidayBg");
+    const elChkAutoTotal = document.getElementById("chkAutoTotal");
+    const elA4Sheet = document.getElementById("a4Sheet");
+    const elEmpPanel = document.getElementById("empPanel");
+    const elEmpListContainer = document.getElementById("empListContainer");
+    const elEmpCountBadge = document.getElementById("empCountBadge");
+    const elInputNewEmp = document.getElementById("inputNewEmp");
+    const elConfirmModal = document.getElementById("confirmModal");
+    const elModalTitle = document.getElementById("modalTitle");
+    const elModalDesc = document.getElementById("modalDesc");
+    const elStatusToast = document.getElementById("statusToast");
+
+    let pendingConfirmAction = null;
+
+    /**
+     * 從 localStorage 載入已儲存狀態
+     */
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            employees: Array.isArray(parsed.employees) && parsed.employees.length > 0
+              ? parsed.employees
+              : [...DEFAULT_EMPLOYEES]
+          };
+        }
+      } catch (err) {
+        console.warn("讀取暫存資料失敗，使用預設值", err);
+      }
+    }
+
+    /**
+     * 將目前狀態自動暫存至 localStorage
+     */
+    function saveStateToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn("儲存暫存資料失敗", err);
+      }
+    }
+
+    /**
+     * 顯示短暫狀態提示
+     */
+    let toastTimer = null;
+    function showToast(msg) {
+      elStatusToast.textContent = msg;
+      elStatusToast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        elStatusToast.classList.add("hidden");
+      }, 2500);
+    }
+
+    /**
+     * 補零工具
+     */
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    /**
+     * 取得指定日期的假日名稱
+     */
+    function getHolidayName(year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      if (TAIWAN_HOLIDAYS[fullKey]) {
+        return TAIWAN_HOLIDAYS[fullKey];
+      }
+      if (year < 2025 || year > 2028) {
+        const mdKey = `${pad2(month)}-${pad2(day)}`;
+        if (FIXED_HOLIDAYS[mdKey]) {
+          return FIXED_HOLIDAYS[mdKey];
+        }
+      }
+      return null;
+    }
+
+    /**
+     * 判斷某日是否應標記為紅字（含手動覆寫、週六日、國定假日）
+     */
+    function isRedDay(year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      if (Object.prototype.hasOwnProperty.call(state.manualHolidayOverrides, fullKey)) {
+        return state.manualHolidayOverrides[fullKey];
+      }
+      const dateObj = new Date(year, month - 1, day);
+      const dow = dateObj.getDay();
+      if (dow === 0 || dow === 6) return true;
+      return Boolean(getHolidayName(year, month, day));
+    }
+
+    /**
+     * 初始化年月下拉選單 (2020 ~ 2035) 並同步 UI 控制項
+     */
+    function syncControlsWithState() {
+      elSelectYear.innerHTML = "";
+      for (let y = 2020; y <= 2035; y++) {
+        const roc = y - 1911;
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = `${y} 年 (民國 ${roc} 年)`;
+        if (y === state.year) opt.selected = true;
+        elSelectYear.appendChild(opt);
+      }
+
+      elSelectMonth.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `自 ${m} 月起 (共3個月)`;
+        if (m === state.month) opt.selected = true;
+        elSelectMonth.appendChild(opt);
+      }
+
+      elInputTitle.value = state.title;
+      elInputDept.value = state.dept;
+      elChkDiagonal.checked = state.showDiagonal;
+      elChkHolidayBg.checked = state.showHolidayBg;
+      elChkAutoTotal.checked = state.autoFillTotal;
+    }
+
+    /**
+     * 渲染人員管理列表
+     */
+    function renderEmployeeManager() {
+      elEmpCountBadge.textContent = state.employees.length;
+      elEmpListContainer.innerHTML = "";
+
+      state.employees.forEach((name, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-xs";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = name;
+        input.className = "w-16 text-xs font-medium text-slate-800 focus:outline-none focus:text-blue-700";
+        input.addEventListener("input", (e) => {
+          state.employees[idx] = e.target.value;
+          saveStateToStorage();
+          renderAllTables();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.title = "刪除此人員";
+        delBtn.className = "text-slate-400 hover:text-red-600 font-bold text-xs px-1";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          if (state.employees.length <= 1) {
+            showToast("至少需保留一位人員");
+            return;
+          }
+          state.employees.splice(idx, 1);
+          saveStateToStorage();
+          renderEmployeeManager();
+          renderAllTables();
+        });
+
+        chip.appendChild(input);
+        chip.appendChild(delBtn);
+        elEmpListContainer.appendChild(chip);
+      });
+    }
+
+    /**
+     * 計算單一員工在某月的自動休假天數（偵測格子內含「休」字）
+     */
+    function calcEmpRestCount(ymKey, empIdx, daysInMonth) {
+      let count = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const val = state.cellData[`${ymKey}|${empIdx}|d${d}`] || "";
+        if (val.includes("休")) {
+          count += 1;
+        }
+      }
+      return count > 0 ? String(count) : "";
+    }
+
+    /**
+     * 建立單一月份的 34 欄休假表 DOM
+     */
+    function createMonthTable(year, month) {
+      const rocYear = year - 1911;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const ymKey = `${year}-${pad2(month)}`;
+
+      // 計算當月紅字天數
+      let redDayCount = 0;
+      const dayMeta = [];
+      for (let d = 1; d <= 31; d++) {
+        if (d <= daysInMonth) {
+          const dow = new Date(year, month - 1, d).getDay();
+          const red = isRedDay(year, month, d);
+          const holidayName = getHolidayName(year, month, d);
+          if (red) redDayCount++;
+          dayMeta.push({ exists: true, day: d, dow, weekdayZh: WEEKDAYS_ZH[dow], red, holidayName });
+        } else {
+          dayMeta.push({ exists: false });
+        }
+      }
+
+      const table = document.createElement("table");
+      table.className = "schedule-table";
+
+      // 定義 34 欄固定欄寬
+      const colgroup = document.createElement("colgroup");
+      const colDept = document.createElement("col");
+      colDept.className = "col-dept";
+      colgroup.appendChild(colDept);
+
+      const colName = document.createElement("col");
+      colName.className = "col-name";
+      colgroup.appendChild(colName);
+
+      for (let i = 0; i < 31; i++) {
+        const colDay = document.createElement("col");
+        colDay.className = "col-day";
+        colgroup.appendChild(colDay);
+      }
+
+      const colTotal = document.createElement("col");
+      colTotal.className = "col-total";
+      colgroup.appendChild(colTotal);
+      table.appendChild(colgroup);
+
+      const tbody = document.createElement("tbody");
+
+      // ==================== 第 1 列：標題列 ====================
+      const trTitle = document.createElement("tr");
+      trTitle.className = "row-title";
+
+      const thTitle = document.createElement("th");
+      thTitle.colSpan = 33;
+      thTitle.innerHTML = `${escapeHtml(state.title)}&nbsp;&nbsp;&nbsp;&nbsp;${rocYear}年 ${month}月`;
+      trTitle.appendChild(thTitle);
+
+      // 第 34 欄：右上角當月紅字休假總天數 (可點擊編輯/清空)
+      const tdTopTotal = document.createElement("td");
+      const divTopTotal = document.createElement("div");
+      divTopTotal.className = "editable-cell top-right-total";
+      divTopTotal.contentEditable = "true";
+      divTopTotal.title = "點擊可直接修改或清空當月應休總天數";
+
+      const hasCustomTop = Object.prototype.hasOwnProperty.call(state.customTopTotals, ymKey);
+      if (hasCustomTop) {
+        divTopTotal.textContent = state.customTopTotals[ymKey];
+      } else {
+        divTopTotal.textContent = state.autoFillTotal ? `${redDayCount}天` : "";
+        if (state.autoFillTotal) {
+          divTopTotal.classList.add("is-auto-hint");
+        }
+      }
+
+      divTopTotal.addEventListener("input", () => {
+        state.customTopTotals[ymKey] = divTopTotal.textContent;
+        divTopTotal.classList.remove("is-auto-hint");
+        saveStateToStorage();
+      });
+      tdTopTotal.appendChild(divTopTotal);
+      trTitle.appendChild(tdTopTotal);
+      tbody.appendChild(trTitle);
+
+      // ==================== 第 2 列：日期列 ====================
+      const trDate = document.createElement("tr");
+      trDate.className = "row-date";
+
+      const thDateLabel = document.createElement("th");
+      thDateLabel.colSpan = 2;
+      thDateLabel.textContent = "日期";
+      trDate.appendChild(thDateLabel);
+
+      dayMeta.forEach((meta) => {
+        const th = document.createElement("th");
+        if (meta.exists) {
+          th.textContent = meta.day;
+          th.classList.add("date-clickable");
+          if (meta.red) {
+            th.classList.add("is-holiday-text", "is-holiday-bg");
+          }
+          if (meta.holidayName) {
+            th.setAttribute("data-tooltip", `${meta.holidayName}（點擊切換紅/黑字）`);
+          } else {
+            th.setAttribute("data-tooltip", "點擊切換紅字假日 / 黑字平日");
+          }
+          th.addEventListener("click", () => toggleDayHoliday(year, month, meta.day));
+        }
+        trDate.appendChild(th);
+      });
+
+      const thTotalLabel = document.createElement("th");
+      thTotalLabel.textContent = "共休";
+      trDate.appendChild(thTotalLabel);
+      tbody.appendChild(trDate);
+
+      // ==================== 第 3 列：星期列 ====================
+      const trWeek = document.createElement("tr");
+      trWeek.className = "row-week";
+
+      const thDeptLabel = document.createElement("th");
+      thDeptLabel.textContent = "部門";
+      trWeek.appendChild(thDeptLabel);
+
+      const thEmpLabel = document.createElement("th");
+      thEmpLabel.textContent = "人員";
+      trWeek.appendChild(thEmpLabel);
+
+      dayMeta.forEach((meta) => {
+        const th = document.createElement("th");
+        if (meta.exists) {
+          th.textContent = meta.weekdayZh;
+          th.classList.add("date-clickable");
+          if (meta.red) {
+            th.classList.add("is-holiday-text", "is-holiday-bg");
+          }
+          if (meta.holidayName) {
+            th.setAttribute("data-tooltip", `${meta.holidayName}（點擊切換紅/黑字）`);
+          }
+          th.addEventListener("click", () => toggleDayHoliday(year, month, meta.day));
+        }
+        trWeek.appendChild(th);
+      });
+
+      const thWeekEnd = document.createElement("th");
+      thWeekEnd.textContent = "";
+      trWeek.appendChild(thWeekEnd);
+      tbody.appendChild(trWeek);
+
+      // ==================== 第 4 列起：員工資料列 ====================
+      state.employees.forEach((empName, empIdx) => {
+        const trEmp = document.createElement("tr");
+        trEmp.className = "row-emp";
+
+        // 第 1 欄：部門名稱垂直合併 (rowspan)
+        if (empIdx === 0) {
+          const tdDept = document.createElement("td");
+          tdDept.rowSpan = state.employees.length;
+          tdDept.className = "dept-vertical";
+          tdDept.textContent = state.dept;
+          trEmp.appendChild(tdDept);
+        }
+
+        // 第 2 欄：人員姓名
+        const tdName = document.createElement("td");
+        tdName.textContent = empName;
+        tdName.style.fontWeight = "500";
+        trEmp.appendChild(tdName);
+
+        // 個人共休統計儲存格參照 (供即時自動統計使用)
+        const totalKey = `${ymKey}|${empIdx}|total`;
+        const divEmpTotal = document.createElement("div");
+        divEmpTotal.className = "editable-cell";
+        divEmpTotal.style.fontSize = "11px";
+        divEmpTotal.style.fontWeight = "600";
+        divEmpTotal.contentEditable = "true";
+
+        // 第 3~33 欄：31 日排班/休假格
+        dayMeta.forEach((meta, idx) => {
+          const td = document.createElement("td");
+          if (meta.exists) {
+            td.classList.add("diagonal-cell");
+            if (meta.red) {
+              td.classList.add("is-holiday-bg");
+            }
+          }
+          const cellKey = `${ymKey}|${empIdx}|d${idx + 1}`;
+          const div = document.createElement("div");
+          div.className = "editable-cell";
+          div.contentEditable = "true";
+          if (state.cellData[cellKey]) {
+            div.textContent = state.cellData[cellKey];
+          }
+          div.addEventListener("input", () => {
+            state.cellData[cellKey] = div.textContent;
+            // 若未手動覆寫個人共休欄，自動計算含「休」的天數
+            if (!Object.prototype.hasOwnProperty.call(state.customEmpTotals, totalKey)) {
+              divEmpTotal.textContent = calcEmpRestCount(ymKey, empIdx, daysInMonth);
+            }
+            saveStateToStorage();
+          });
+          td.appendChild(div);
+          trEmp.appendChild(td);
+        });
+
+        // 第 34 欄：個人共休統計欄
+        const tdEmpTotal = document.createElement("td");
+        if (Object.prototype.hasOwnProperty.call(state.customEmpTotals, totalKey)) {
+          divEmpTotal.textContent = state.customEmpTotals[totalKey];
+        } else {
+          divEmpTotal.textContent = calcEmpRestCount(ymKey, empIdx, daysInMonth);
+        }
+
+        divEmpTotal.addEventListener("input", () => {
+          const txt = divEmpTotal.textContent.trim();
+          if (txt === "") {
+            delete state.customEmpTotals[totalKey];
+          } else {
+            state.customEmpTotals[totalKey] = divEmpTotal.textContent;
+          }
+          saveStateToStorage();
+        });
+        tdEmpTotal.appendChild(divEmpTotal);
+        trEmp.appendChild(tdEmpTotal);
+
+        tbody.appendChild(trEmp);
+      });
+
+      table.appendChild(tbody);
+      return table;
+    }
+
+    /**
+     * 點擊日期表頭切換該日是否為紅字假日
+     */
+    function toggleDayHoliday(year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      const ymKey = `${year}-${pad2(month)}`;
+      const current = isRedDay(year, month, day);
+      state.manualHolidayOverrides[fullKey] = !current;
+      delete state.customTopTotals[ymKey];
+      saveStateToStorage();
+      renderAllTables();
+      showToast(`已將 ${month}/${day} 設為${!current ? "紅字假日" : "黑字平日"}`);
+    }
+
+    /**
+     * 渲染整個 A4 紙張區域：固定連續產生 3 個月（自動跨年）
+     */
+    function renderAllTables() {
+      elA4Sheet.innerHTML = "";
+      elA4Sheet.classList.toggle("show-holiday-bg", state.showHolidayBg);
+      elA4Sheet.classList.toggle("show-diagonal", state.showDiagonal);
+
+      for (let offset = 0; offset < 3; offset++) {
+        let targetYear = state.year;
+        let targetMonth = state.month + offset;
+        while (targetMonth > 12) {
+          targetMonth -= 12;
+          targetYear += 1;
+        }
+        elA4Sheet.appendChild(createMonthTable(targetYear, targetMonth));
+      }
+    }
+
+    /**
+     * HTML 逸出工具
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /**
+     * 切換月份（支援 ±1 個月與 ±3 個月）
+     */
+    function shiftMonth(delta) {
+      let totalMonths = state.year * 12 + (state.month - 1) + delta;
+      let y = Math.floor(totalMonths / 12);
+      let m = (totalMonths % 12) + 1;
+      if (y < 2020) { y = 2020; m = 1; }
+      if (y > 2035) { y = 2035; m = 12; }
+      state.year = y;
+      state.month = m;
+      elSelectYear.value = y;
+      elSelectMonth.value = m;
+      saveStateToStorage();
+      renderAllTables();
+    }
+
+    /**
+     * 開啟自訂確認對話框
+     */
+    function openConfirmModal(title, desc, onConfirm) {
+      elModalTitle.textContent = title;
+      elModalDesc.textContent = desc;
+      pendingConfirmAction = onConfirm;
+      elConfirmModal.classList.remove("hidden");
+      elConfirmModal.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      elConfirmModal.classList.add("hidden");
+      elConfirmModal.classList.remove("flex");
+      pendingConfirmAction = null;
+    }
+
+    // ==================== 事件監聽綁定 ====================
+    elSelectYear.addEventListener("change", (e) => {
+      state.year = Number(e.target.value);
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    elSelectMonth.addEventListener("change", (e) => {
+      state.month = Number(e.target.value);
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    document.getElementById("btnPrevQuarter").addEventListener("click", () => shiftMonth(-3));
+    document.getElementById("btnPrevMonth").addEventListener("click", () => shiftMonth(-1));
+    document.getElementById("btnNextMonth").addEventListener("click", () => shiftMonth(1));
+    document.getElementById("btnNextQuarter").addEventListener("click", () => shiftMonth(3));
+
+    elInputTitle.addEventListener("input", (e) => {
+      state.title = e.target.value;
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    elInputDept.addEventListener("input", (e) => {
+      state.dept = e.target.value;
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    elChkDiagonal.addEventListener("change", (e) => {
+      state.showDiagonal = e.target.checked;
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    elChkHolidayBg.addEventListener("change", (e) => {
+      state.showHolidayBg = e.target.checked;
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    elChkAutoTotal.addEventListener("change", (e) => {
+      state.autoFillTotal = e.target.checked;
+      state.customTopTotals = {};
+      saveStateToStorage();
+      renderAllTables();
+    });
+
+    document.getElementById("btnToggleEmpPanel").addEventListener("click", () => {
+      elEmpPanel.classList.toggle("hidden");
+    });
+
+    document.getElementById("btnAddEmp").addEventListener("click", () => {
+      const name = elInputNewEmp.value.trim();
+      if (!name) {
+        showToast("請輸入新人員姓名");
+        return;
+      }
+      state.employees.push(name);
+      elInputNewEmp.value = "";
+      saveStateToStorage();
+      renderEmployeeManager();
+      renderAllTables();
+      showToast(`已新增人員「${name}」`);
+    });
+
+    elInputNewEmp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("btnAddEmp").click();
+      }
+    });
+
+    // 清空填寫內容
+    document.getElementById("btnClearCells").addEventListener("click", () => {
+      openConfirmModal(
+        "確認清空所有填寫內容？",
+        "這將清除所有月份表格內手動輸入的排班記號、個人共休天數，以及手動切換的假日標記（保留人員名單）。",
+        () => {
+          state.cellData = {};
+          state.customTopTotals = {};
+          state.customEmpTotals = {};
+          state.manualHolidayOverrides = {};
+          saveStateToStorage();
+          renderAllTables();
+          showToast("已清空所有填寫內容");
+        }
+      );
+    });
+
+    // 重置預設名單
+    document.getElementById("btnResetDefault").addEventListener("click", () => {
+      openConfirmModal(
+        "確認重置為預設名單與設定？",
+        "這將還原預設標題「中清 員工預排休假表」、部門「毛巾部」與 6 位預設員工名單（淑惠、采蓁、秀慈、素珍、佳貝、小均）。",
+        () => {
+          state.title = "中清 員工預排休假表";
+          state.dept = "毛巾部";
+          state.employees = [...DEFAULT_EMPLOYEES];
+          syncControlsWithState();
+          saveStateToStorage();
+          renderEmployeeManager();
+          renderAllTables();
+          showToast("已還原預設部門與人員名單");
+        }
+      );
+    });
+
+    document.getElementById("btnCancelModal").addEventListener("click", closeConfirmModal);
+    document.getElementById("btnConfirmModal").addEventListener("click", () => {
+      if (typeof pendingConfirmAction === "function") {
+        pendingConfirmAction();
+      }
+      closeConfirmModal();
+    });
+
+    // 列印按鈕
+    document.getElementById("btnPrint").addEventListener("click", () => {
+      window.print();
+    });
+
+    // 初始啟動
+    loadStateFromStorage();
+    syncControlsWithState();
+    renderEmployeeManager();
+    renderAllTables();
+  </script>
+</body>
+</html>
