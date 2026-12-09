@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>不老松 排休表系統 V4 (A4 滿版拉高格子版)</title>
+  <title>不老松 排休表系統 V5 (等寬格子＋雙紅線分隔＋A4滿版列印版)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Sans TC -->
@@ -43,7 +43,7 @@
     }
 
     /* =====================================================================
-       TAB 1: 不老松 班別排休表 (A4 直式單月滿版拉高格子版)
+       TAB 1: 不老松 班別排休表 (A4 直式單月滿版＋15欄完全等寬＋雙紅線分隔)
        標準 A4 直式：210mm x 297mm -> 扣除邊界 5mm/6mm 後為 198mm x 286mm
        ===================================================================== */
     .a4-portrait-sheet {
@@ -95,7 +95,9 @@
       min-height: 0;
     }
 
-    /* 16 欄固定網格 (1日期欄 10.5% + 4早班 30% + 7午班 33.5% + 4晚班 26% = 100%) */
+    /* 16 欄固定網格：
+       第 1 欄 (日期欄) 固定寬度 15mm；
+       右側 15 欄 (早班 4 欄 + 午班 7 欄 + 晚班 4 欄) 100% 完全等寬：calc((100% - 15mm) / 15) */
     .shift-table {
       width: 100%;
       height: 100%;
@@ -106,7 +108,7 @@
 
     .shift-table th,
     .shift-table td {
-      border: 1.1px solid #222222;
+      border: 1px solid #222222;
       text-align: center;
       vertical-align: middle;
       padding: 0;
@@ -114,11 +116,22 @@
       overflow: hidden;
     }
 
-    /* 精準欄寬比例分配 */
-    .scol-date  { width: 10.5%; }
-    .scol-early { width: 7.5%; }      /* 4 欄 * 7.5% = 30.0% */
-    .scol-mid   { width: 4.7857%; }   /* 7 欄 * 4.7857% = 33.5% */
-    .scol-night { width: 6.5%; }      /* 4 欄 * 6.5% = 26.0% */
+    .scol-date {
+      width: 15mm;
+    }
+
+    .scol-slot {
+      width: calc((100% - 15mm) / 15);
+    }
+
+    /* 早班、午班、晚班中間垂直「雙紅線」分隔樣式
+       使用 border-right: 4px double #dc2626 並清除右側相鄰格左框線避免黑線覆蓋 */
+    .double-red-right {
+      border-right: 4px double #dc2626 !important;
+    }
+    .double-red-after {
+      border-left: none !important;
+    }
 
     /* 每半月首列：黃底橫幅列 (#f7e24b) */
     .shift-banner-row th {
@@ -171,20 +184,20 @@
       margin-top: 1px;
     }
 
-    /* 日期資料列：不鎖死固定高度，讓 height: 100% 表格自動均分拉高每一格 (約 7.6mm~8.3mm) */
+    /* 日期資料列：不鎖死固定高度，讓 height: 100% 表格自動均分拉高每一格 */
     .shift-day-row td {
       height: auto;
     }
 
     .shift-date-cell {
       background-color: #d9d9d9 !important;
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       color: #111111;
       cursor: pointer;
       user-select: none;
       position: relative;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.3px;
     }
 
     .shift-date-cell:hover {
@@ -192,22 +205,22 @@
     }
 
     .shift-date-cell.is-red-holiday {
-      color: #d32f2f !important;
+      color: #dc2626 !important;
       font-weight: 900 !important;
     }
 
-    /* 班別輸入格：上下置中、字體放大清晰 */
+    /* 班別輸入格：上下左右置中、等寬清晰 */
     .shift-cell-input {
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       line-height: 1.1;
       color: #0f172a;
-      padding: 0 2px;
+      padding: 0 1px;
       word-break: break-all;
       white-space: pre-wrap;
       cursor: text;
@@ -316,7 +329,7 @@
     }
 
     .is-holiday-text {
-      color: #d32f2f !important;
+      color: #dc2626 !important;
       font-weight: 800 !important;
     }
 
@@ -366,7 +379,7 @@
     .top-right-total {
       font-size: 12.5px;
       font-weight: 800;
-      color: #d32f2f;
+      color: #dc2626;
     }
 
     .top-right-total.is-auto-hint {
@@ -394,7 +407,7 @@
     }
 
     /* =====================================================================
-       列印專用樣式 (1:1 滿版無邊距輸出，絕不跨頁)
+       列印專用樣式 (1:1 滿版無邊距輸出，保留雙紅線與彩印色彩，絕不跨頁)
        ===================================================================== */
     @media print {
       * {
@@ -441,6 +454,14 @@
         break-inside: avoid !important;
       }
 
+      /* 強制保留雙紅線列印渲染 */
+      .double-red-right {
+        border-right: 4px double #dc2626 !important;
+      }
+      .double-red-after {
+        border-left: none !important;
+      }
+
       .shift-date-cell[data-tooltip]:hover::after {
         display: none !important;
       }
@@ -483,9 +504,9 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">不老松 排休表系統</h1>
-              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-800 border border-amber-300">V4 A4滿版拉高格子</span>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-red-50 text-red-700 border border-red-300">V5 等寬格子＋雙紅線分隔</span>
             </div>
-            <p class="text-xs text-slate-500">格子間距加大滿版 • 國定假日與六日自動標紅 • 方向鍵快速移動 • 自動儲存</p>
+            <p class="text-xs text-slate-500">15欄班別格完全等寬 • 早午晚班雙紅線隔開 • A4滿版列印 • 方向鍵快速移動</p>
           </div>
         </div>
 
@@ -634,7 +655,7 @@
   <!-- 操作提示條 (列印時隱藏) -->
   <div class="no-print max-w-7xl mx-auto w-full px-4 pt-2.5 pb-1">
     <div class="bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
-      <span id="tipBannerText">💡 <strong>操作提示：</strong>上下格子已拉高至 A4 滿版比例；所有文字皆可直接點擊修改；點擊左側「日期」欄可切換紅字假日／黑字平日；格子內按 <code>Enter</code> 跳下一天、支援方向鍵上下左右移動。</span>
+      <span id="tipBannerText">💡 <strong>操作提示：</strong>右側 15 欄班別格已切分為完全等寬，早班／午班／晚班之間以雙紅線分隔；所有文字皆可直接點擊修改；點擊左側「日期」欄可切換紅字假日／黑字平日；格子內按 <code>Enter</code> 跳下一天、支援方向鍵移動。</span>
       <span id="statusToast" class="font-bold text-emerald-700 hidden"></span>
     </div>
   </div>
@@ -650,13 +671,14 @@
       </div>
 
       <!-- 上半月區塊 (1日 ~ 15日) -->
-      <section id="shiftSectionUpper" class="shift-section" style="flex: 15 1 0;">
+      <section id="shiftSectionUpper" class="shift-section" style="flex: 17 1 0;">
         <table class="shift-table" id="shiftTableUpper">
           <colgroup>
             <col class="scol-date" />
-            <col class="scol-early" /><col class="scol-early" /><col class="scol-early" /><col class="scol-early" />
-            <col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" />
-            <col class="scol-night" /><col class="scol-night" /><col class="scol-night" /><col class="scol-night" />
+            <!-- 15 欄班別格完全等寬 (早班 4 欄 + 午班 7 欄 + 晚班 4 欄) -->
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
           </colgroup>
           <thead>
             <!-- 首列：黃底橫幅列 (#f7e24b) -->
@@ -668,18 +690,18 @@
                 <span id="sWeekendRule1" contenteditable="true" title="點擊可直接修改假日規則">星期六.日 每人每月限排休2天</span>
               </th>
             </tr>
-            <!-- 次列：班別表頭列 -->
+            <!-- 次列：班別表頭列 (早班與午班、午班與晚班中間以雙紅線分隔) -->
             <tr class="shift-thead-row">
               <th class="scol-date-th"></th>
-              <th colspan="4">
+              <th colspan="4" class="double-red-right">
                 <span id="sEarlyTitle1" class="shift-name-text" contenteditable="true">早班</span>
                 <span id="sEarlyTime1" class="shift-time-text" contenteditable="true">8:00~11:00</span>
               </th>
-              <th colspan="7">
+              <th colspan="7" class="double-red-after double-red-right">
                 <span id="sMidTitle1" class="shift-name-text" contenteditable="true">午班</span>
                 <span id="sMidTime1" class="shift-time-text" contenteditable="true">12:00~17:00</span>
               </th>
-              <th colspan="4">
+              <th colspan="4" class="double-red-after">
                 <span id="sNightTitle1" class="shift-name-text" contenteditable="true">晚班</span>
                 <span id="sNightTime1" class="shift-time-text" contenteditable="true">18:00~20:00</span>
               </th>
@@ -690,13 +712,14 @@
       </section>
 
       <!-- 下半月區塊 (16日 ~ 月底) -->
-      <section id="shiftSectionLower" class="shift-section" style="flex: 16 1 0;">
+      <section id="shiftSectionLower" class="shift-section" style="flex: 18 1 0;">
         <table class="shift-table" id="shiftTableLower">
           <colgroup>
             <col class="scol-date" />
-            <col class="scol-early" /><col class="scol-early" /><col class="scol-early" /><col class="scol-early" />
-            <col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" /><col class="scol-mid" />
-            <col class="scol-night" /><col class="scol-night" /><col class="scol-night" /><col class="scol-night" />
+            <!-- 15 欄班別格完全等寬 (早班 4 欄 + 午班 7 欄 + 晚班 4 欄) -->
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
           </colgroup>
           <thead>
             <!-- 首列：黃底橫幅列 (#f7e24b) -->
@@ -708,18 +731,18 @@
                 <span id="sWeekendRule2" contenteditable="true" title="點擊可直接修改假日規則">星期六.日 每人每月限排休2天</span>
               </th>
             </tr>
-            <!-- 次列：班別表頭列 -->
+            <!-- 次列：班別表頭列 (早班與午班、午班與晚班中間以雙紅線分隔) -->
             <tr class="shift-thead-row">
               <th class="scol-date-th"></th>
-              <th colspan="4">
+              <th colspan="4" class="double-red-right">
                 <span id="sEarlyTitle2" class="shift-name-text" contenteditable="true">早班</span>
                 <span id="sEarlyTime2" class="shift-time-text" contenteditable="true">8:00~11:00</span>
               </th>
-              <th colspan="7">
+              <th colspan="7" class="double-red-after double-red-right">
                 <span id="sMidTitle2" class="shift-name-text" contenteditable="true">午班</span>
                 <span id="sMidTime2" class="shift-time-text" contenteditable="true">12:00~17:00</span>
               </th>
-              <th colspan="4">
+              <th colspan="4" class="double-red-after">
                 <span id="sNightTitle2" class="shift-name-text" contenteditable="true">晚班</span>
                 <span id="sNightTime2" class="shift-time-text" contenteditable="true">18:00~20:00</span>
               </th>
@@ -751,8 +774,11 @@
   </div>
 
   <script>
-    const STORAGE_KEY_V4 = "bulaosong_schedule_system_v4";
-    const LEGACY_STORAGE_KEY_V3 = "bulaosong_schedule_system_v3";
+    const STORAGE_KEY_V5 = "bulaosong_schedule_system_v5";
+    const LEGACY_STORAGE_KEYS = [
+      "bulaosong_schedule_system_v4",
+      "bulaosong_schedule_system_v3"
+    ];
     const LEGACY_STORAGE_KEY_V2 = "zhongqing_schedule_v2_three_months";
     const DEFAULT_EMPLOYEES = ["淑惠", "采蓁", "秀慈", "素珍", "佳貝", "小均"];
     const WEEKDAYS_ZH = ["日", "一", "二", "三", "四", "五", "六"];
@@ -962,10 +988,10 @@
       return Boolean(getHolidayName(year, month, day));
     }
 
-    // 狀態儲存與載入 (向下相容 V3 / V2)
+    // 狀態儲存與載入 (向下相容 V4 / V3 / V2)
     function saveAppState() {
       try {
-        localStorage.setItem(STORAGE_KEY_V4, JSON.stringify(appState));
+        localStorage.setItem(STORAGE_KEY_V5, JSON.stringify(appState));
       } catch (err) {
         console.warn("儲存暫存失敗", err);
       }
@@ -973,9 +999,15 @@
 
     function loadAppState() {
       try {
-        const rawV4 = localStorage.getItem(STORAGE_KEY_V4) || localStorage.getItem(LEGACY_STORAGE_KEY_V3);
-        if (rawV4) {
-          const parsed = JSON.parse(rawV4);
+        let raw = localStorage.getItem(STORAGE_KEY_V5);
+        if (!raw) {
+          for (const key of LEGACY_STORAGE_KEYS) {
+            raw = localStorage.getItem(key);
+            if (raw) break;
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
           if (parsed.shift) {
             appState.shift = {
               ...appState.shift,
@@ -1159,7 +1191,7 @@
         viewTab1.classList.remove("hidden");
         viewTab2.classList.add("hidden");
         btnPrintLabel.textContent = "列印 A4 滿版 (直式)";
-        tipBannerText.innerHTML = '💡 <strong>操作提示：</strong>上下格子已拉高至 A4 滿版比例；所有文字皆可直接點擊修改；點擊左側「日期」欄可切換紅字假日／黑字平日；格子內按 <code>Enter</code> 跳下一天、支援方向鍵上下左右移動。';
+        tipBannerText.innerHTML = '💡 <strong>操作提示：</strong>右側 15 欄班別格已切分為完全等寬，早班／午班／晚班之間以雙紅線分隔；所有文字皆可直接點擊修改；點擊左側「日期」欄可切換紅字假日／黑字平日；格子內按 <code>Enter</code> 跳下一天、支援方向鍵移動。';
         dynamicPageStyle.textContent = `@page { size: A4 portrait; margin: 5mm 6mm; }`;
       } else {
         tabBtnTeam.className = "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition shadow-xs bg-white text-slate-900 border border-slate-200";
@@ -1179,7 +1211,7 @@
     document.getElementById("btnPrint").addEventListener("click", () => window.print());
 
     // =====================================================================
-    // TAB 1 邏輯：不老松 班別排休表 (A4 直式單月滿版拉高格子版)
+    // TAB 1 邏輯：不老松 班別排休表 (A4 直式單月滿版＋等寬格子＋雙紅線分隔)
     // =====================================================================
     const t1SelectYear = document.getElementById("t1SelectYear");
     const t1SelectMonth = document.getElementById("t1SelectMonth");
@@ -1271,7 +1303,7 @@
     }
 
     /**
-     * 渲染 Tab 1 上半月 (1~15日) 與 下半月 (16~月底) 滿版拉高表格
+     * 渲染 Tab 1 上半月 (1~15日) 與 下半月 (16~月底) 等寬格子＋雙紅線表格
      */
     function renderTab1ShiftTable() {
       const year = appState.shift.year;
@@ -1322,9 +1354,19 @@
         });
         tr.appendChild(tdDate);
 
-        // 第 2~16 欄：15 個班別格 (4早 + 7午 + 4晚)
+        // 第 2~16 欄：15 個完全等寬班別格 (colIdx 0~3 早班 | 4~10 午班 | 11~14 晚班)
         for (let colIdx = 0; colIdx < 15; colIdx++) {
           const td = document.createElement("td");
+
+          // 早班最後一欄 (colIdx === 3) 與午班最後一欄 (colIdx === 10) 右側加雙紅線
+          if (colIdx === 3 || colIdx === 10) {
+            td.classList.add("double-red-right");
+          }
+          // 午班第一欄 (colIdx === 4) 與晚班第一欄 (colIdx === 11) 清除左框線避免黑線覆蓋雙紅線
+          if (colIdx === 4 || colIdx === 11) {
+            td.classList.add("double-red-after");
+          }
+
           const cellKey = `${ym}|d${day}|c${colIdx}`;
           const div = document.createElement("div");
           div.className = "shift-cell-input";
