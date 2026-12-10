@@ -3,21 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>勞務承攬契約書 - 不老松中清店 (A4單張列印版)</title>
-  <!-- Tailwind CSS (僅供操作工具列使用) -->
+  <title>不老松中清店 行政表單整合系統 V3.0</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Noto Serif TC 作為標楷體跨平台備援字體 -->
+  <!-- Google Fonts: Noto Sans TC & Noto Serif TC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <style>
-    /* 列印頁面規格設定：單張 A4 直式，無額外瀏覽器邊距，由 .a4-sheet 精準控制內距 */
+  <!-- 動態列印方向樣式表 (由 JS 依目前分頁自動切換 portrait / landscape) -->
+  <style id="dynamicPageStyle">
     @page {
       size: A4 portrait;
       margin: 0;
     }
+  </style>
 
+  <style>
     * {
       box-sizing: border-box;
     }
@@ -26,23 +28,42 @@
       margin: 0;
       padding: 0;
       background-color: #cbd5e1;
-      color: #000000;
-      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      color: #0f172a;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "PingFang TC", sans-serif;
     }
 
-    /* ==================== 標準 A4 單張紙張容器 (210mm x 297mm) ==================== */
-    .a4-sheet {
+    /* 通用螢幕編輯互動提示 */
+    [contenteditable="true"] {
+      outline: none;
+      transition: background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    [contenteditable="true"]:hover {
+      background-color: rgba(254, 249, 195, 0.65);
+    }
+    [contenteditable="true"]:focus {
+      background-color: rgba(219, 234, 254, 0.95) !important;
+      box-shadow: inset 0 0 0 1.5px #2563eb;
+    }
+
+    .hidden-view {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       【版面三】客訴事件責任承擔暨追償同意書 (兩頁合成單張 A4 直式 210mm x 297mm)
+       ===================================================================== */
+    .complaint-a4-sheet {
       width: 210mm;
       height: 297mm;
       min-height: 297mm;
       max-height: 297mm;
-      margin: 18px auto 32px auto;
-      padding: 13mm 17mm;
+      margin: 12px auto 24px auto;
+      padding: 9.5mm 14.5mm;
       background-color: #ffffff;
       box-shadow: 0 14px 35px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.1);
       font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif;
-      font-size: 10.3pt;
-      line-height: 1.44;
+      font-size: 9.3pt;
+      line-height: 1.33;
       color: #000000;
       display: flex;
       flex-direction: column;
@@ -51,74 +72,252 @@
       position: relative;
     }
 
-    /* 契約主標題 */
-    .contract-title {
+    .cmp-title {
       text-align: center;
-      font-size: 16pt;
+      font-size: 17.5pt;
       font-weight: 700;
       letter-spacing: 3px;
+      margin: 0 0 5pt 0;
+      line-height: 1.2;
+    }
+
+    /* 頂部雙欄基本資料區 */
+    .cmp-header-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      column-gap: 16pt;
+      row-gap: 2.5pt;
+      margin-bottom: 4pt;
+    }
+
+    .cmp-field-row {
+      display: flex;
+      align-items: flex-end;
+      line-height: 1.4;
+    }
+
+    .cmp-field-label {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cmp-underline-input {
+      flex: 1;
+      min-width: 40pt;
+      border-bottom: 1px solid #000000;
+      padding: 0 4pt 0.5pt 4pt;
+      min-height: 13pt;
+      color: #1e3a8a;
+      background-color: rgba(239, 246, 255, 0.55);
+      cursor: text;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .cmp-underline-input.is-default-text {
+      color: #000000;
+      background-color: transparent;
+    }
+
+    .cmp-intro {
+      margin: 2pt 0 3pt 0;
+      text-align: justify;
+    }
+
+    .cmp-articles {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5pt;
+    }
+
+    .cmp-article-block {
+      text-align: justify;
+    }
+
+    .cmp-article-heading {
+      font-weight: 700;
+      margin-bottom: 0.5pt;
+    }
+
+    .cmp-article-heading .art-num {
+      margin-right: 6pt;
+    }
+
+    .cmp-para {
+      margin: 0;
+    }
+
+    /* 第三條 & 第四條 雙欄項目列表 */
+    .cmp-two-col-items {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 16pt;
+      padding-left: 8pt;
+      margin: 1.5pt 0;
+    }
+
+    .cmp-item-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8pt;
+    }
+
+    .cmp-list-items {
+      padding-left: 8pt;
+      margin: 1pt 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8pt;
+    }
+
+    /* 底部雙欄立約與簽署區 */
+    .cmp-footer-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      column-gap: 16pt;
+      margin-top: 4pt;
+      padding-top: 2pt;
+      align-items: start;
+    }
+
+    .cmp-footer-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3pt;
+    }
+
+    .cmp-footer-right {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5pt;
+    }
+
+    .cmp-sign-row {
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .cmp-date-seg {
+      display: inline-block;
+      min-width: 24pt;
+      border-bottom: 1px solid #000000;
+      text-align: center;
+      padding: 0 3pt;
+      min-height: 13pt;
+      color: #1e3a8a;
+      background-color: rgba(239, 246, 255, 0.65);
+      cursor: text;
+    }
+
+    .cmp-date-seg.year {
+      min-width: 30pt;
+    }
+
+    /* =====================================================================
+       【版面一 & 版面二】勞務承攬契約書 (標準 A4 直式 210mm x 297mm 兩欄排版)
+       ===================================================================== */
+    .contract-a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      min-height: 297mm;
+      max-height: 297mm;
+      margin: 12px auto 24px auto;
+      padding: 13mm 14mm;
+      background-color: #ffffff;
+      box-shadow: 0 14px 35px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.1);
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", serif;
+      font-size: 9.75pt;
+      line-height: 1.44;
+      color: #000000;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 11mm;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .contract-col-left,
+    .contract-col-right {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .contract-col-right {
+      justify-content: space-between;
+      padding-top: 2pt;
+    }
+
+    .contract-title {
+      text-align: center;
+      font-size: 14.5pt;
+      font-weight: 700;
+      letter-spacing: 2.5px;
       margin: 0 0 6pt 0;
       line-height: 1.25;
     }
 
-    /* 立契約書人區塊 */
     .parties-block {
       margin: 0 0 5pt 0;
-      line-height: 1.55;
+      line-height: 1.52;
     }
 
     .party-row {
       display: flex;
       align-items: flex-end;
-      margin-bottom: 2pt;
+      margin-bottom: 2.5pt;
     }
 
     .party-label {
       display: inline-block;
-      width: 82pt;
+      width: 66pt;
       flex-shrink: 0;
     }
 
     .party-underline {
       display: inline-block;
-      width: 148pt;
+      flex: 1;
       border-bottom: 1px solid #000000;
       text-align: center;
       padding-bottom: 0.5pt;
-      min-height: 14pt;
+      min-height: 13.5pt;
     }
 
     .party-suffix {
-      margin-left: 10pt;
+      margin-left: 5pt;
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    /* 前言與工作內容 */
     .intro-para {
-      margin: 3pt 0 4pt 0;
+      margin: 3pt 0 5pt 0;
       text-align: justify;
     }
 
     .work-scope-row {
-      margin: 2pt 0 5pt 0;
+      margin: 2pt 0 7pt 0;
       display: flex;
       align-items: flex-end;
     }
 
+    .work-scope-label {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .work-scope-underline {
       display: inline-block;
-      width: 155pt;
+      flex: 1;
       border-bottom: 1px solid #000000;
       text-align: center;
       padding-bottom: 0.5pt;
       margin-left: 4pt;
     }
 
-    /* 條文列表 (懸掛縮排對齊一、至十一、) */
     .articles-list {
       display: flex;
       flex-direction: column;
-      gap: 2.8pt;
+      gap: 4.5pt;
     }
 
     .article-item {
@@ -129,25 +328,24 @@
 
     .article-num {
       flex-shrink: 0;
-      width: 24pt;
+      width: 22pt;
       white-space: nowrap;
     }
 
     .article-num.wide {
-      width: 32pt;
+      width: 30pt;
     }
 
     .article-body {
       flex: 1;
     }
 
-    /* 第七條子項目 1. 2. 3. */
     .sub-items {
-      margin-top: 1.5pt;
-      padding-left: 12pt;
+      margin-top: 2pt;
+      padding-left: 4pt;
       display: flex;
       flex-direction: column;
-      gap: 1.2pt;
+      gap: 2pt;
     }
 
     .sub-item {
@@ -157,14 +355,13 @@
 
     .sub-num {
       flex-shrink: 0;
-      width: 16pt;
+      width: 14pt;
     }
 
-    /* 第一點可編輯日期欄位 (螢幕上顯示淺底與虛線提示，列印時還原純黑底線) */
     .editable-date-seg {
       display: inline-block;
       min-width: 18pt;
-      padding: 0 3pt;
+      padding: 0 2.5pt;
       text-align: center;
       font-weight: 700;
       color: #1d4ed8;
@@ -177,7 +374,7 @@
     }
 
     .editable-date-seg.year-seg {
-      min-width: 26pt;
+      min-width: 24pt;
     }
 
     .editable-date-seg:hover {
@@ -185,69 +382,440 @@
     }
 
     .editable-date-seg:focus {
-      background-color: #fef08a;
+      background-color: #fef08a !important;
       color: #000000;
       border-bottom: 1.5px solid #000000;
       box-shadow: 0 0 0 1.5px #2563eb;
     }
 
-    /* 底部雙方簽署欄與中華民國日期列 */
     .footer-sign-area {
-      margin-top: 6pt;
+      margin-top: auto;
+      padding-bottom: 42mm;
     }
 
     .signature-grid {
       display: grid;
-      grid-template-columns: 1.12fr 0.88fr;
-      column-gap: 18pt;
-      line-height: 1.55;
-      margin-bottom: 10pt;
+      grid-template-columns: 1.24fr 0.76fr;
+      column-gap: 8pt;
+      line-height: 1.68;
+      margin-bottom: 16pt;
     }
 
     .sign-col div {
       white-space: nowrap;
+      font-size: 9.4pt;
     }
 
     .roc-date-line {
       text-align: center;
-      font-size: 10.5pt;
-      letter-spacing: 1px;
-      padding-top: 2pt;
+      font-size: 9.75pt;
+      letter-spacing: 0.5px;
+      padding-top: 4pt;
       white-space: nowrap;
     }
 
-    .roc-date-gap-lg {
+    .roc-gap-char {
       display: inline-block;
-      width: 36pt;
+      width: 12pt;
     }
 
-    .roc-date-gap-md {
+    .roc-gap-year {
       display: inline-block;
       width: 28pt;
     }
 
-    /* ==================== 列印專用樣式 (確保100%單張A4精準輸出) ==================== */
+    .roc-gap-md {
+      display: inline-block;
+      width: 22pt;
+    }
+
+    /* =====================================================================
+       【版面四-A】不老松 班別排休表 (A4 直式單月滿版＋15欄等寬＋雙紅線分隔)
+       ===================================================================== */
+    .a4-portrait-sheet {
+      width: 198mm;
+      height: 286mm;
+      background: #ffffff;
+      margin: 12px auto 24px auto;
+      padding: 0;
+      box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4.5mm;
+      color: #111111;
+    }
+
+    .shift-top-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 2px 1.5mm 2px;
+      flex: 0 0 auto;
+    }
+
+    .shift-brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      padding: 0 4px;
+      border-radius: 3px;
+      line-height: 1.1;
+    }
+
+    .shift-quota-rule {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 0 4px;
+      border-radius: 3px;
+      line-height: 1.1;
+    }
+
+    .shift-section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .shift-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      background-color: #ffffff;
+    }
+
+    .shift-table th,
+    .shift-table td {
+      border: 1px solid #222222;
+      text-align: center;
+      vertical-align: middle;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .scol-date {
+      width: 15mm;
+    }
+
+    .scol-slot {
+      width: calc((100% - 15mm) / 15);
+    }
+
+    .double-red-right {
+      border-right: 4px double #dc2626 !important;
+    }
+    .double-red-after {
+      border-left: none !important;
+    }
+
+    .shift-banner-row th {
+      background-color: #f7e24b !important;
+      color: #111111;
+      height: 8.2mm;
+      padding: 0 6px;
+    }
+
+    .banner-month-cell {
+      text-align: left !important;
+      font-size: 16.5px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .banner-rule-cell {
+      text-align: left !important;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding-left: 14px !important;
+    }
+
+    .shift-thead-row th {
+      height: 10.2mm;
+      font-weight: 700;
+      line-height: 1.2;
+      background-color: #ffffff;
+    }
+
+    .shift-thead-row th.scol-date-th {
+      background-color: #d9d9d9 !important;
+    }
+
+    .shift-name-text {
+      font-size: 14.5px;
+      font-weight: 800;
+      display: block;
+      letter-spacing: 1px;
+    }
+
+    .shift-time-text {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #222222;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .shift-day-row td {
+      height: auto;
+    }
+
+    .shift-date-cell {
+      background-color: #d9d9d9 !important;
+      font-size: 14px;
+      font-weight: 800;
+      color: #111111;
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      letter-spacing: 0.3px;
+    }
+
+    .shift-date-cell:hover {
+      background-color: #c7c7c7 !important;
+    }
+
+    .shift-date-cell.is-red-holiday {
+      color: #dc2626 !important;
+      font-weight: 900 !important;
+    }
+
+    .shift-cell-input {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: #0f172a;
+      padding: 0 1px;
+      word-break: break-all;
+      white-space: pre-wrap;
+      cursor: text;
+    }
+
+    .shift-date-cell[data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 104%;
+      top: 50%;
+      transform: translateY(-50%);
+      background-color: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 5px;
+      white-space: nowrap;
+      z-index: 50;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* =====================================================================
+       【版面四-B】中清 員工預排休假表 (A4 橫式連續三個月滿版 285mm x 197mm)
+       ===================================================================== */
+    .a4-landscape-sheet {
+      width: 285mm;
+      height: 197mm;
+      background: #ffffff;
+      margin: 12px auto 24px auto;
+      padding: 0;
+      box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.18), 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4mm;
+    }
+
+    .schedule-table {
+      width: 100%;
+      flex: 1 1 0;
+      height: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+      color: #111111;
+      background-color: #ffffff;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+      border: 1px solid #222222;
+      text-align: center;
+      vertical-align: middle;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .col-dept  { width: 3.1%; }
+    .col-name  { width: 5.3%; }
+    .col-day   { width: 2.82%; }
+    .col-total { width: 4.18%; }
+
+    .row-title th,
+    .row-title td {
+      height: 6.2mm;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+
+    .row-date th,
+    .row-date td {
+      height: 5.2mm;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .row-week th,
+    .row-week td {
+      height: 5.2mm;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .row-emp td {
+      height: auto;
+      font-size: 12.5px;
+    }
+
+    .dept-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 3px;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1;
+      padding: 2px 0 !important;
+      user-select: none;
+    }
+
+    .is-holiday-text {
+      color: #dc2626 !important;
+      font-weight: 800 !important;
+    }
+
+    .show-holiday-bg .is-holiday-bg {
+      background-color: #fff5f5 !important;
+    }
+
+    .show-diagonal .diagonal-cell {
+      background-image: linear-gradient(
+        to bottom right,
+        transparent calc(50% - 0.65px),
+        #cbd5e1 calc(50% - 0.65px),
+        #cbd5e1 calc(50% + 0.65px),
+        transparent calc(50% + 0.65px)
+      );
+    }
+
+    .date-clickable {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+      position: relative;
+    }
+    .date-clickable:hover {
+      background-color: #e2e8f0 !important;
+    }
+    .show-holiday-bg .date-clickable.is-holiday-bg:hover {
+      background-color: #fee2e2 !important;
+    }
+
+    .editable-cell {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      padding: 0 1px;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.05;
+      word-break: break-all;
+      white-space: pre-wrap;
+      cursor: text;
+    }
+
+    .top-right-total {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #dc2626;
+    }
+
+    .top-right-total.is-auto-hint {
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .date-clickable[data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #1e293b;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 400;
+      padding: 3px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      z-index: 50;
+      pointer-events: none;
+      margin-bottom: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    /* =====================================================================
+       列印專用樣式 (自動適配當前版面與 A4 直式 / 橫式單張輸出)
+       ===================================================================== */
     @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
       html, body {
-        width: 210mm !important;
-        height: 297mm !important;
+        background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
-        background: #ffffff !important;
-        overflow: hidden !important;
+        width: 100% !important;
+        height: 100% !important;
       }
 
       .no-print {
         display: none !important;
       }
 
-      .a4-sheet {
+      .preview-wrapper {
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      [contenteditable="true"]:hover,
+      [contenteditable="true"]:focus {
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+
+      /* 版面三：客訴事件責任承擔暨追償同意書 (單張 A4 直式) */
+      .complaint-a4-sheet {
         width: 210mm !important;
         height: 297mm !important;
         min-height: 297mm !important;
         max-height: 297mm !important;
         margin: 0 !important;
-        padding: 13mm 17mm !important;
+        padding: 9.5mm 14.5mm !important;
         box-shadow: none !important;
         border: none !important;
         overflow: hidden !important;
@@ -256,7 +824,29 @@
         break-inside: avoid !important;
       }
 
-      /* 列印時移除所有螢幕編輯底色與藍字，呈現正式契約底線外觀 */
+      .cmp-underline-input,
+      .cmp-date-seg {
+        color: #000000 !important;
+        background-color: transparent !important;
+        border-bottom: 1px solid #000000 !important;
+      }
+
+      /* 版面一 & 版面二：單張 A4 直式契約書 */
+      .contract-a4-sheet {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        max-height: 297mm !important;
+        margin: 0 !important;
+        padding: 13mm 14mm !important;
+        box-shadow: none !important;
+        border: none !important;
+        overflow: hidden !important;
+        page-break-after: avoid !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
       .editable-date-seg {
         color: #000000 !important;
         background-color: transparent !important;
@@ -266,246 +856,952 @@
         font-weight: 400 !important;
         padding: 0 2pt !important;
       }
+
+      /* 版面四-A：班別排休表 A4 直式滿版 */
+      .a4-portrait-sheet {
+        width: 198mm !important;
+        height: 286mm !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        gap: 4.5mm !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .double-red-right {
+        border-right: 4px double #dc2626 !important;
+      }
+      .double-red-after {
+        border-left: none !important;
+      }
+      .shift-date-cell[data-tooltip]:hover::after {
+        display: none !important;
+      }
+
+      /* 版面四-B：中清三個月預排表 A4 橫式滿版 */
+      .a4-landscape-sheet {
+        width: 285mm !important;
+        height: 197mm !important;
+        margin: 0 auto !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        gap: 4mm !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .schedule-table {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      .date-clickable[data-tooltip]:hover::after {
+        display: none !important;
+      }
     }
   </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col">
 
-  <!-- ==================== 頂部操作工具列 (列印時自動隱藏) ==================== -->
-  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <!-- 標題與提示 -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center font-bold text-base shadow-xs">
-          契
-        </div>
-        <div>
-          <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">
-            勞務承攬契約書（不老松中清店）
-          </h1>
-          <p class="text-xs text-slate-500">
-            條文一字不變動 • 雙頁整合單張 A4 直式列印 • 第一點契約期間可雙向修改
-          </p>
-        </div>
-      </div>
-
-      <!-- 第一點契約期間快速調整器 -->
-      <div class="flex flex-wrap items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-        <span class="font-bold text-slate-700">第一點期間：</span>
-
-        <!-- 起始日 -->
-        <div class="flex items-center gap-1">
-          <span class="text-slate-500">民國</span>
-          <input id="inpStartYear" type="number" min="100" max="200" value="115" class="w-12 px-1.5 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">年</span>
-          <input id="inpStartMonth" type="number" min="1" max="12" value="1" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">月</span>
-          <input id="inpStartDay" type="number" min="1" max="31" value="1" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">日起</span>
+  <!-- ==================== 頂部操作控制台 (列印時自動隱藏) ==================== -->
+  <header class="no-print bg-white border-b border-slate-200 shadow-sm sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2.5">
+      <!-- 第一列：系統標題、四大主版面切換分頁、備份與列印按鈕 -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-slate-900 text-amber-300 flex items-center justify-center font-black text-lg shadow-xs border border-amber-500/40">
+            松
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">不老松中清店 行政表單整合系統</h1>
+              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-amber-100 text-amber-900 border border-amber-300">V3.0 四版合一</span>
+            </div>
+            <p class="text-xs text-slate-500">契約書雙版 ＋ 客訴追償同意書 ＋ 排休表雙格式 • 單張 A4 自動直／橫列印</p>
+          </div>
         </div>
 
-        <span class="text-slate-400 font-bold">～</span>
-
-        <!-- 結束日 -->
-        <div class="flex items-center gap-1">
-          <span class="text-slate-500">至</span>
-          <input id="inpEndYear" type="number" min="100" max="200" value="115" class="w-12 px-1.5 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">年</span>
-          <input id="inpEndMonth" type="number" min="1" max="12" value="12" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">月</span>
-          <input id="inpEndDay" type="number" min="1" max="31" value="31" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <span class="text-slate-600">日止</span>
-        </div>
-
-        <div class="flex items-center gap-1.5 ml-1">
-          <button id="btnPlusOneYear" type="button" class="px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold transition">
-            +1年 (續約)
+        <!-- 四大主版面分頁切換 -->
+        <div class="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+          <button id="mainTabBtn1" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+            📄 版面一：契約書（一年一約版）
           </button>
-          <button id="btnResetDate" type="button" class="px-2 py-1 rounded-md bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-medium transition">
-            重設為115年預設
+          <button id="mainTabBtn2" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+            📝 版面二：契約書（自訂月數版）
+          </button>
+          <button id="mainTabBtn3" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition shadow-xs bg-white text-blue-700 border border-blue-200">
+            ⚖️ 版面三：客訴追償同意書
+          </button>
+          <button id="mainTabBtn4" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+            📅 版面四：不老松 排休表
+          </button>
+        </div>
+
+        <!-- 備份與列印操作 -->
+        <div class="flex items-center gap-2">
+          <button id="btnExportJson" type="button" title="匯出全部資料備份" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs transition">
+            ⬇️ 匯出備份
+          </button>
+          <button id="btnImportJson" type="button" title="從備份檔還原" class="px-2.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-medium text-xs transition">
+            ⬆️ 匯入還原
+          </button>
+          <input id="fileImportJson" type="file" accept=".json,application/json" class="hidden" />
+
+          <button id="btnPrint" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v4H6v-4z" />
+            </svg>
+            <span id="btnPrintLabel">列印本頁 A4 (直式)</span>
           </button>
         </div>
       </div>
 
-      <!-- 列印按鈕 -->
-      <div class="flex items-center gap-2">
-        <span id="saveIndicator" class="text-[11px] font-medium text-emerald-600 opacity-0 transition-opacity">
-          ✓ 已自動儲存
-        </span>
-        <button id="btnPrint" type="button" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2m-12 0h12v4H6v-4z" />
-          </svg>
-          <span>列印 A4 契約書</span>
-        </button>
+      <!-- ==================== 【工具列 1】版面一：契約書（一年一約版） ==================== -->
+      <div id="toolbarMain1" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+          <span class="font-bold text-slate-700">第一點期間（一年一約）：</span>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-500">民國</span>
+            <input id="c1InpStartYear" type="number" min="100" max="200" value="115" class="w-12 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>年</span>
+            <input id="c1InpStartMonth" type="number" min="1" max="12" value="1" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>月</span>
+            <input id="c1InpStartDay" type="number" min="1" max="31" value="1" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>日起</span>
+          </div>
+          <span class="text-slate-400 font-bold">～</span>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-500">至</span>
+            <input id="c1InpEndYear" type="number" min="100" max="200" value="115" class="w-12 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>年</span>
+            <input id="c1InpEndMonth" type="number" min="1" max="12" value="12" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>月</span>
+            <input id="c1InpEndDay" type="number" min="1" max="31" value="31" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>日止</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="c1BtnPlusYear" type="button" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold transition">
+            +1年續約
+          </button>
+          <button id="c1BtnReset" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium transition">
+            重設為 115年1月1日～12月31日
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 【工具列 2】版面二：契約書（自訂月數版） ==================== -->
+      <div id="toolbarMain2" class="hidden pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2 bg-blue-50/70 px-3 py-1.5 rounded-xl border border-blue-200">
+          <span class="font-bold text-blue-900">第一點期間（自訂月數）：</span>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-600">民國</span>
+            <input id="c2InpStartYear" type="text" inputmode="numeric" placeholder="年" class="w-12 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>年</span>
+            <input id="c2InpStartMonth" type="text" inputmode="numeric" placeholder="月" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>月</span>
+            <input id="c2InpStartDay" type="text" inputmode="numeric" placeholder="日" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>日起</span>
+          </div>
+          <span class="text-slate-400 font-bold">～</span>
+          <div class="flex items-center gap-1">
+            <span class="text-slate-600">至</span>
+            <input id="c2InpEndYear" type="text" inputmode="numeric" placeholder="年" class="w-12 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>年</span>
+            <input id="c2InpEndMonth" type="text" inputmode="numeric" placeholder="月" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>月</span>
+            <input id="c2InpEndDay" type="text" inputmode="numeric" placeholder="日" class="w-10 px-1 py-1 text-center font-bold text-blue-700 bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <span>日止，</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <span class="font-bold text-slate-700">共</span>
+            <input id="c2InpMonths" type="text" inputmode="numeric" placeholder="月數" class="w-12 px-1 py-1 text-center font-bold text-emerald-700 bg-white border border-emerald-400 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="font-bold text-slate-700">個月</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="c2BtnToday3M" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold transition">
+            帶入今日起算 3 個月
+          </button>
+          <button id="c2BtnToday6M" type="button" class="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-300 font-bold transition">
+            帶入今日起算 6 個月
+          </button>
+          <button id="c2BtnClearBlank" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium transition">
+            清空日期（列印手填用）
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 【工具列 3】版面三：客訴事件責任承擔暨追償同意書 ==================== -->
+      <div id="toolbarMain3" class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        <div class="flex flex-wrap items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+          <span class="font-bold text-slate-700">同意書快速填寫：</span>
+          <label class="flex items-center gap-1 text-slate-600">
+            <span>立同意書人</span>
+            <input id="cmpInpSigner" type="text" placeholder="留空可手寫" class="w-24 px-2 py-1 bg-white border border-slate-300 rounded-md font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </label>
+          <label class="flex items-center gap-1 text-slate-600">
+            <span>身分證字號</span>
+            <input id="cmpInpIdNo" type="text" placeholder="上下自動同步" class="w-28 px-2 py-1 bg-white border border-slate-300 rounded-md font-medium text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </label>
+          <label class="flex items-center gap-1 text-slate-600">
+            <span>聯絡電話</span>
+            <input id="cmpInpPhone" type="text" placeholder="留空可手寫" class="w-28 px-2 py-1 bg-white border border-slate-300 rounded-md font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="cmpBtnFillToday115" type="button" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold transition">
+            帶入今日簽約日期（民國115年）
+          </button>
+          <button id="cmpBtnClearBlank" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-medium transition">
+            清空個人資料（列印空白單）
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 【工具列 4】版面四：不老松 排休表 ==================== -->
+      <div id="toolbarMain4" class="hidden pt-2 border-t border-slate-100 space-y-2 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- 子模式切換器 -->
+          <div class="flex items-center gap-1.5 bg-amber-50 p-1 rounded-xl border border-amber-200">
+            <span class="px-2 font-bold text-amber-900">排休表格式：</span>
+            <button id="subTabBtnShift" type="button" class="px-3 py-1 rounded-lg font-bold bg-white text-slate-900 shadow-xs border border-amber-300 transition">
+              📋 班別排休表 (A4直式・早午晚班)
+            </button>
+            <button id="subTabBtnTeam" type="button" class="px-3 py-1 rounded-lg font-medium text-slate-700 hover:text-slate-900 transition">
+              🗓️ 中清 員工預排休假表 (A4橫向・三個月)
+            </button>
+          </div>
+
+          <!-- 子模式 A (班別排休表) 月份控制 -->
+          <div id="subCtrlShift" class="flex flex-wrap items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
+            <button id="t1PrevMonth" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">◀ 上月</button>
+            <select id="t1SelectYear" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-medium"></select>
+            <select id="t1SelectMonth" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-medium"></select>
+            <button id="t1NextMonth" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium">下月 ▶</button>
+            <button id="t1BtnThisMonth" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">本月</button>
+            <button id="t1BtnNextMonthDefault" type="button" class="px-2 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-bold">次月(預設)</button>
+            <button id="t1BtnClearMonth" type="button" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700">清除當月</button>
+            <button id="t1BtnResetTexts" type="button" class="px-2 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700">重設文字</button>
+          </div>
+
+          <!-- 子模式 B (中清三個月預排表) 季度控制 -->
+          <div id="subCtrlTeam" class="hidden flex flex-wrap items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-200">
+            <button id="t2PrevQuarter" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">◀◀ 上三個月</button>
+            <select id="t2SelectYear" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-medium"></select>
+            <select id="t2SelectMonth" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-800 font-medium"></select>
+            <button id="t2NextQuarter" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100">下三個月 ▶▶</button>
+            <button id="t2BtnToggleEmp" type="button" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-medium">
+              👥 人員 (<span id="t2EmpCountBadge">6</span>)
+            </button>
+            <button id="t2BtnClearCells" type="button" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700">清空內容</button>
+          </div>
+        </div>
+
+        <!-- 子模式 B 展開式人員與顯示設定列 -->
+        <div id="subCtrlTeamExtra" class="hidden flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-1 text-slate-700">
+              <span>標題</span>
+              <input id="t2InputTitle" type="text" value="中清 員工預排休假表" class="w-36 px-2 py-0.5 rounded border border-slate-300 text-slate-800" />
+            </label>
+            <label class="flex items-center gap-1 text-slate-700">
+              <span>部門</span>
+              <input id="t2InputDept" type="text" value="毛巾部" class="w-16 px-2 py-0.5 rounded border border-slate-300 text-slate-800" />
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700">
+              <input id="t2ChkDiagonal" type="checkbox" checked class="rounded" />
+              <span>對角斜線 (/)</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700">
+              <input id="t2ChkHolidayBg" type="checkbox" checked class="rounded" />
+              <span>紅字淡底色</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-slate-700">
+              <input id="t2ChkAutoTotal" type="checkbox" checked class="rounded" />
+              <span>自動計算休假總天數</span>
+            </label>
+          </div>
+          <button id="t2BtnResetDefault" type="button" class="px-2 py-0.5 rounded border border-slate-300 bg-slate-100 text-slate-700">重置預設名單</button>
+        </div>
+
+        <div id="t2EmpPanel" class="hidden pt-2 border-t border-slate-100 bg-slate-50 p-2 rounded-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="font-bold text-slate-600">人員名單編輯（即時同步至三張月表）</span>
+            <div class="flex items-center gap-1.5">
+              <input id="t2InputNewEmp" type="text" placeholder="輸入新人員姓名" class="px-2 py-0.5 rounded border border-slate-300 text-xs" />
+              <button id="t2BtnAddEmp" type="button" class="px-2.5 py-0.5 rounded bg-emerald-600 text-white font-medium">＋ 新增</button>
+            </div>
+          </div>
+          <div id="t2EmpListContainer" class="flex flex-wrap gap-1.5"></div>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- ==================== A4 單張契約書本文 (210mm x 297mm) ==================== -->
-  <main class="a4-sheet" role="document" aria-label="勞務承攬契約書">
-    <div>
-      <!-- 契約標題 -->
-      <h2 class="contract-title">勞務承攬契約書</h2>
+  <!-- 操作提示條 (列印時隱藏) -->
+  <div class="no-print max-w-7xl mx-auto w-full px-4 pt-2.5 pb-1">
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 text-xs rounded-lg px-3 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <span id="tipBannerText">💡 <strong>版面三（客訴事件責任承擔暨追償同意書）：</strong>已將原本兩頁紙本內容一字不漏整合為單張標準 A4 直式版面；所有底線欄位皆可直接點擊編輯，身分證字號上下欄位自動同步，列印時自動隱藏藍底提示。</span>
+      <span id="statusToast" class="font-bold text-emerald-700 hidden"></span>
+    </div>
+  </div>
 
-      <!-- 立契約書人 -->
-      <div class="parties-block">
-        <div class="party-row">
-          <span class="party-label">立契約書人</span>
-          <span class="party-underline">不老松中清店</span>
-          <span class="party-suffix">（以下簡稱甲方）</span>
+  <!-- ==================== 預覽與列印工作區 ==================== -->
+  <main class="preview-wrapper flex-1 w-full overflow-x-auto px-4 py-1">
+
+    <!-- ==================== 【版面一】勞務承攬契約書（一年一約版） ==================== -->
+    <section id="viewMain1" class="contract-a4-sheet hidden-view" role="document" aria-label="勞務承攬契約書（一年一約版）">
+      <div class="contract-col-left">
+        <h2 class="contract-title">勞務承攬契約書</h2>
+
+        <div class="parties-block">
+          <div class="party-row">
+            <span class="party-label">立契約書人</span>
+            <span id="c1PartyA" class="party-underline" contenteditable="true" title="點擊可微調甲方名稱">不老松中清店</span>
+            <span class="party-suffix">（以下簡稱甲方）</span>
+          </div>
+          <div class="party-row">
+            <span class="party-label"></span>
+            <span id="c1PartyB" class="party-underline" contenteditable="true" title="點擊可輸入乙方姓名或留白手寫"></span>
+            <span class="party-suffix">（以下簡稱乙方）</span>
+          </div>
         </div>
-        <div class="party-row">
-          <span class="party-label"></span>
-          <span class="party-underline"></span>
-          <span class="party-suffix">（以下簡稱乙方）</span>
+
+        <p class="intro-para">
+          甲乙雙方係依民法第 490 條訂定以下『承攬契約』內容，皆不得被解釋為雇傭關係，無勞基法之權利義務，經雙方協定本契約書以資信守，雙方約定條款如下：
+        </p>
+
+        <div class="work-scope-row">
+          <span class="work-scope-label">工作內容：</span>
+          <span id="c1WorkScope" class="work-scope-underline" contenteditable="true" title="點擊可微調工作內容">按摩師、足健師</span>
+        </div>
+
+        <div class="articles-list">
+          <div class="article-item">
+            <span class="article-num">一、</span>
+            <div class="article-body">
+              本契約期間自民國 <span id="c1DocStartYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric">115</span> 年 <span id="c1DocStartMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric">1</span> 月 <span id="c1DocStartDay" class="editable-date-seg" contenteditable="true" inputmode="numeric">1</span> 日起至 <span id="c1DocEndYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric">115</span> 年 <span id="c1DocEndMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric">12</span> 月 <span id="c1DocEndDay" class="editable-date-seg" contenteditable="true" inputmode="numeric">31</span> 日止，一年一約簽訂承攬契約，屆滿時雙方對契約內容無異議，甲方可以再另行訂定合約。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">二、</span>
+            <div class="article-body">
+              甲方與乙方為業務承攬抽佣關係，甲方負擔租金、提供場地、生財器具、客源、行銷、廣告等。乙方提供個人專業技術並負責繳交生財器具設備設施環境清潔、場地維護費（民國114年為新台幣二百元整，甲方得依物價指數每年進行調整），乙方自行維護清潔則免收場地維護費，抽佣金額依承接業務計算。乙方自我管理不用接受甲方的指揮監督。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">三、</span>
+            <div class="article-body">
+              付款條件分 2 期，於每月 5 日和 20 日以現金給付，抽佣方式由甲方規定，乙方同意簽署後不得異議。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">四、</span>
+            <div class="article-body">
+              乙方提供個人專業技術，嚴禁從事醫療、踩背、甩頭、開椎等危險行為，如有『應注意而未注意』之責任或故意之行為，或可歸責於乙方違反相關法令規定所產生之罰鍰或客訴賠償費用（含服務缺失），乙方自行負責。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">五、</span>
+            <div class="article-body">
+              乙方嚴禁發生色情、騷擾客戶、打架滋事、有損甲方商譽等行為，因個人因素延伸法律訴訟行為，由乙方自行負責，且甲方得視情況解除彼此合作關係。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">六、</span>
+            <div class="article-body">
+              乙方代甲方收取款項或保管財物時，如藉業務之便挪用、竊盜、侵占或其他營私舞弊行為，或有損害甲方利益或財務之行為，除了以該貨款或財物當日價值之10倍金額作為懲罰性違約金，並應負損害及相關法律責任。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">七、</span>
+            <div class="article-body">
+              乙方提供服務應讓顧客滿意，如有違反顧客滿意客訴事件、有損甲方品牌信譽之行為發生，由甲乙雙方協議處理客訴問題，若造成甲方之損害，乙方應予以賠償，若未能依雙方協議履行，或因客訴爭議，影響公司信譽，造成損失，甲方得視情況解除彼此合作關係，違反顧客滿意事件包括但不限於如下說明：
+              <div class="sub-items">
+                <div class="sub-item">
+                  <span class="sub-num">1.</span>
+                  <span>未依約定提供客人完整服務內容及足夠的服務時間引起之客訴。</span>
+                </div>
+                <div class="sub-item">
+                  <span class="sub-num">2.</span>
+                  <span>提供服務期間打瞌睡或使用手機引起之客訴。</span>
+                </div>
+                <div class="sub-item">
+                  <span class="sub-num">3.</span>
+                  <span>因乙方個人行為而發生有損害客人權益、及有損害甲方商譽之行為，所引起之客訴。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">八、</span>
+            <div class="article-body">
+              乙方須於每月25 日前提供隔月欲上班之班表，由甲方整合所有師傅之班表，再由乙方確認，乙方若有異議，可由雙方協議調整，甲方保留排班與否之權利。
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- 前言 -->
-      <p class="intro-para">
-        甲乙雙方係依民法第 490 條訂定以下『承攬契約』內容，皆不得被解釋為雇傭關係，無勞基法之權利義務，經雙方協定本契約書以資信守，雙方約定條款如下：
-      </p>
-
-      <!-- 工作內容 -->
-      <div class="work-scope-row">
-        <span>工作內容：</span>
-        <span class="work-scope-underline">按摩師、足健師</span>
-      </div>
-
-      <!-- 契約條文一至十一 (逐字完整保留) -->
-      <div class="articles-list">
-        <!-- 第一條 (含可編輯日期欄位) -->
-        <div class="article-item">
-          <span class="article-num">一、</span>
-          <div class="article-body">
-            本契約期間自民國 <span id="docStartYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改起始年份">115</span> 年 <span id="docStartMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改起始月份">1</span> 月 <span id="docStartDay" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改起始日期">1</span> 日起至 <span id="docEndYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改結束年份">115</span> 年 <span id="docEndMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改結束月份">12</span> 月 <span id="docEndDay" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊可直接修改結束日期">31</span> 日止，一年一約簽訂承攬契約，屆滿時雙方對契約內容無異議，甲乙可以再另行訂定合約。
+      <div class="contract-col-right">
+        <div class="articles-list">
+          <div class="article-item">
+            <span class="article-num">九、</span>
+            <div class="article-body">
+              乙方私下散播有損甲方商譽、欺瞞不實、慫恿破壞、工作伙伴之間和諧，造成甲方經營上的困擾情事發生，經勸導無效甲方有權立即終止契約關係。
+            </div>
           </div>
-        </div>
 
-        <!-- 第二條 -->
-        <div class="article-item">
-          <span class="article-num">二、</span>
-          <div class="article-body">
-            甲方與乙方為業務承攬抽佣關係，甲方負擔租金、提供場地、生財器具、客源、行銷、廣告等。乙方提供個人專業技術並負責繳交生財器具設備設施環境清潔、場地維護費（民國 116年為新台幣二百元整，甲方得依物價指數每年進行調整），乙方自行維護清潔則免收場地維護費，抽佣金額依承接業務計算，乙方自我管理不用接受甲方的指揮監督。
+          <div class="article-item">
+            <span class="article-num wide">十、</span>
+            <div class="article-body">
+              乙方已充分了解雙方之勞務關係不具人格從屬性、勞務專屬性、經濟從屬性，故非屬勞基法適用對象，甲方無為乙方投保勞健保及提繳新制退休金之義務，且有關之勞動條件不適用勞基法。乙方應依法透過工會等，自行辦理勞工保險與全民健康保險，爾後勞健保權益問題自行負責與甲方無關。
+            </div>
           </div>
-        </div>
 
-        <!-- 第三條 -->
-        <div class="article-item">
-          <span class="article-num">三、</span>
-          <div class="article-body">
-            付款條件分 2 期，於每月 5 日和 20 日以現金給付，抽佣方式由甲方規定，乙方同意簽署後不得異議。
-          </div>
-        </div>
-
-        <!-- 第四條 -->
-        <div class="article-item">
-          <span class="article-num">四、</span>
-          <div class="article-body">
-            乙方提供個人專業技術，嚴禁從事醫療、踩背、甩頭、開椎等危險行為，如有『應注意而未注意』之責任或故意之行為，或可歸責於乙方違反相關法令規定所產生之罰鍰或客訴賠償費用(含服務缺失)，乙方自行負責。
-          </div>
-        </div>
-
-        <!-- 第五條 -->
-        <div class="article-item">
-          <span class="article-num">五、</span>
-          <div class="article-body">
-            乙方嚴禁發生色情、騷擾客戶、打架滋事，有損甲方商譽等行為，因個人因素延伸法律訴訟行為，由乙方自行負責，且甲方得視情況解除彼此合作關係。
-          </div>
-        </div>
-
-        <!-- 第六條 -->
-        <div class="article-item">
-          <span class="article-num">六、</span>
-          <div class="article-body">
-            乙方代甲方收受款項或保管財物時，如藉業務之便挪用、竊盜、侵占或其他營私舞弊行為，或有損害甲方利益或財務之行為，除了以該貨款或財物當日價值之10倍金額作為懲罰性違約金，並應負損害及相關法律責任。
-          </div>
-        </div>
-
-        <!-- 第七條 -->
-        <div class="article-item">
-          <span class="article-num">七、</span>
-          <div class="article-body">
-            乙方提供服務應讓顧客滿意，如有違反顧客滿意客訴事件、有損甲方品牌信譽之行為發生，由甲乙雙方協議處理客訴問題，若造成甲方之損害，乙方應予以賠償，若未能依雙方協議履行，或因客訴爭議，影響公司信譽，造成損失，甲方得視情況解除彼此合作關係，違反顧客滿意客訴事件包括但不限於如下說明：
-            <div class="sub-items">
-              <div class="sub-item">
-                <span class="sub-num">1.</span>
-                <span>未依約定提供客人完整服務內容及足夠的服務時間引起之客訴。</span>
-              </div>
-              <div class="sub-item">
-                <span class="sub-num">2.</span>
-                <span>提供服務期間打瞌睡或使用手機引起之客訴。</span>
-              </div>
-              <div class="sub-item">
-                <span class="sub-num">3.</span>
-                <span>因乙方個人行為而發生有損害客人權益、及有損害甲方商譽之行為，所引起之客訴。</span>
-              </div>
+          <div class="article-item">
+            <span class="article-num wide">十一、</span>
+            <div class="article-body">
+              雙方如有疑義以甲方所在地之地方法院為一審管轄法院。
             </div>
           </div>
         </div>
 
-        <!-- 第八條 -->
-        <div class="article-item">
-          <span class="article-num">八、</span>
-          <div class="article-body">
-            乙方須於每月25 日前提供隔月欲上班之班表，由甲方整合所有師傅之班表，再由乙方確認，乙方若有異議，可由雙方協商調整，甲方保留排班與否之權利。
+        <div class="footer-sign-area">
+          <div class="signature-grid">
+            <div class="sign-col">
+              <div>甲方：不老松中清店</div>
+              <div>公司：不老邦健康事業有限公司</div>
+              <div>法定代理人：吳明曉</div>
+              <div>地址：台中市北區中清路一段856號</div>
+            </div>
+            <div class="sign-col">
+              <div>乙方：</div>
+              <div>姓名：</div>
+              <div>身分證字號：</div>
+              <div>地址：</div>
+            </div>
           </div>
-        </div>
 
-        <!-- 第九條 -->
-        <div class="article-item">
-          <span class="article-num">九、</span>
-          <div class="article-body">
-            乙方私下散播有損甲方商譽、欺瞞不實、慫恿破壞、工作伙伴之間和諧，造成甲方經營上的困擾情事發生，經勸導無效甲方有權立即終止契約關係。
-          </div>
-        </div>
-
-        <!-- 第十條 -->
-        <div class="article-item">
-          <span class="article-num wide">十、</span>
-          <div class="article-body">
-            乙方已充分了解雙方之勞務關係不具人格從屬性、勞務專屬性、經濟從屬性，故非屬勞基法適用對象，甲方無為乙方投保勞健保及提繳新制退休金之義務，且有關之勞動條件不適用勞基法。乙方應依法透過工會等，自行辦理勞工保險與全民健康保險，爾後勞健保權益問題自行負責與甲方無關。
-          </div>
-        </div>
-
-        <!-- 第十一條 -->
-        <div class="article-item">
-          <span class="article-num wide">十一、</span>
-          <div class="article-body">
-            雙方如有疑義以甲方所在地之地方法院為一審管轄法院。
+          <div class="roc-date-line">
+            中<span class="roc-gap-char"></span>華<span class="roc-gap-char"></span>民<span class="roc-gap-char"></span>國<span class="roc-gap-year"></span>年<span class="roc-gap-md"></span>月<span class="roc-gap-md"></span>日
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- ==================== 【版面二】勞務承攬契約書（自訂月數版） ==================== -->
+    <section id="viewMain2" class="contract-a4-sheet hidden-view" role="document" aria-label="勞務承攬契約書（自訂月數版）">
+      <div class="contract-col-left">
+        <h2 class="contract-title">勞務承攬契約書</h2>
+
+        <div class="parties-block">
+          <div class="party-row">
+            <span class="party-label">立契約書人</span>
+            <span id="c2PartyA" class="party-underline" contenteditable="true" title="點擊可微調甲方名稱">不老松中清店</span>
+            <span class="party-suffix">（以下簡稱甲方）</span>
+          </div>
+          <div class="party-row">
+            <span class="party-label"></span>
+            <span id="c2PartyB" class="party-underline" contenteditable="true" title="點擊可輸入乙方姓名或留白手寫"></span>
+            <span class="party-suffix">（以下簡稱乙方）</span>
+          </div>
+        </div>
+
+        <p class="intro-para">
+          甲乙雙方係依民法第 490 條訂定以下『承攬契約』內容，皆不得被解釋為雇傭關係，無勞基法之權利義務，經雙方協定本契約書以資信守，雙方約定條款如下：
+        </p>
+
+        <div class="work-scope-row">
+          <span class="work-scope-label">工作內容：</span>
+          <span id="c2WorkScope" class="work-scope-underline" contenteditable="true" title="點擊可微調工作內容">按摩師、足健師</span>
+        </div>
+
+        <div class="articles-list">
+          <div class="article-item">
+            <span class="article-num">一、</span>
+            <div class="article-body">
+              本契約期間自民國 <span id="c2DocStartYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric" title="點擊輸入起始年"></span> 年 <span id="c2DocStartMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊輸入起始月"></span> 月 <span id="c2DocStartDay" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊輸入起始日"></span> 日起至 <span id="c2DocEndYear" class="editable-date-seg year-seg" contenteditable="true" inputmode="numeric" title="點擊輸入結束年"></span> 年 <span id="c2DocEndMonth" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊輸入結束月"></span> 月 <span id="c2DocEndDay" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊輸入結束日"></span> 日止，共 <span id="c2DocMonths" class="editable-date-seg" contenteditable="true" inputmode="numeric" title="點擊輸入總月數"></span> 個月，簽訂承攬契約，屆滿時雙方對契約內容無異議，甲乙可以再另行訂定合約。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">二、</span>
+            <div class="article-body">
+              甲方與乙方為業務承攬抽佣關係，甲方負擔租金、提供場地、生財器具、客源、行銷、廣告等。乙方提供個人專業技術並負責繳交生財器具設備設施環境清潔、場地維護費（民國114年為新台幣二百元整，甲方得依物價指數每年進行調整），乙方自行維護清潔則免收場地維護費，抽佣金額依承接業務計算。乙方自我管理不用接受甲方的指揮監督。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">三、</span>
+            <div class="article-body">
+              付款條件分 2 期，於每月 5 日和 20 日以現金給付，抽佣方式由甲方規定，乙方同意簽署後不得異議。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">四、</span>
+            <div class="article-body">
+              乙方提供個人專業技術，嚴禁從事醫療、踩背、甩頭、開椎等危險行為，如有『應注意而未注意』之責任或故意之行為，或可歸責於乙方違反相關法令規定所產生之罰鍰或客訴賠償費用（含服務缺失），乙方自行負責。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">五、</span>
+            <div class="article-body">
+              乙方嚴禁發生色情、騷擾客戶、打架滋事、有損甲方商譽等行為，因個人因素延伸法律訴訟行為，由乙方自行負責，且甲方得視情況解除彼此合作關係。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">六、</span>
+            <div class="article-body">
+              乙方代甲方收取款項或保管財物時，如藉業務之便挪用、竊盜、侵占或其他營私舞弊行為，或有損害甲方利益或財務之行為，除了以該貨款或財物當日價值之10倍金額作為懲罰性違約金，並應負損害及相關法律責任。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">七、</span>
+            <div class="article-body">
+              乙方提供服務應讓顧客滿意，如有違反顧客滿意客訴事件、有損甲方品牌信譽之行為發生，由甲乙雙方協議處理客訴問題，若造成甲方之損害，乙方應予以賠償，若未能依雙方協議履行，或因客訴爭議，影響公司信譽，造成損失，甲方得視情況解除彼此合作關係，違反顧客滿意事件包括但不限於如下說明：
+              <div class="sub-items">
+                <div class="sub-item">
+                  <span class="sub-num">1.</span>
+                  <span>未依約定提供客人完整服務內容及足夠的服務時間引起之客訴。</span>
+                </div>
+                <div class="sub-item">
+                  <span class="sub-num">2.</span>
+                  <span>提供服務期間打瞌睡或使用手機引起之客訴。</span>
+                </div>
+                <div class="sub-item">
+                  <span class="sub-num">3.</span>
+                  <span>因乙方個人行為而發生有損害客人權益、及有損害甲方商譽之行為，所引起之客訴。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num">八、</span>
+            <div class="article-body">
+              乙方須於每月25 日前提供隔月欲上班之班表，由甲方整合所有師傅之班表，再由乙方確認，乙方若有異議，可由雙方協議調整，甲方保留排班與否之權利。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contract-col-right">
+        <div class="articles-list">
+          <div class="article-item">
+            <span class="article-num">九、</span>
+            <div class="article-body">
+              乙方私下散播有損甲方商譽、欺瞞不實、慫恿破壞、工作伙伴之間和諧，造成甲方經營上的困擾情事發生，經勸導無效甲方有權立即終止契約關係。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num wide">十、</span>
+            <div class="article-body">
+              乙方已充分了解雙方之勞務關係不具人格從屬性、勞務專屬性、經濟從屬性，故非屬勞基法適用對象，甲方無為乙方投保勞健保及提繳新制退休金之義務，且有關之勞動條件不適用勞基法。乙方應依法透過工會等，自行辦理勞工保險與全民健康保險，爾後勞健保權益問題自行負責與甲方無關。
+            </div>
+          </div>
+
+          <div class="article-item">
+            <span class="article-num wide">十一、</span>
+            <div class="article-body">
+              雙方如有疑義以甲方所在地之地方法院為一審管轄法院。
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-sign-area">
+          <div class="signature-grid">
+            <div class="sign-col">
+              <div>甲方：不老松中清店</div>
+              <div>公司：不老邦健康事業有限公司</div>
+              <div>法定代理人：吳明曉</div>
+              <div>地址：台中市北區中清路一段856號</div>
+            </div>
+            <div class="sign-col">
+              <div>乙方：</div>
+              <div>姓名：</div>
+              <div>身分證字號：</div>
+              <div>地址：</div>
+            </div>
+          </div>
+
+          <div class="roc-date-line">
+            中<span class="roc-gap-char"></span>華<span class="roc-gap-char"></span>民<span class="roc-gap-char"></span>國<span class="roc-gap-year"></span>年<span class="roc-gap-md"></span>月<span class="roc-gap-md"></span>日
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 【版面三】客訴事件責任承擔暨追償同意書 (預設開啟・單張A4直式) ==================== -->
+    <section id="viewMain3" class="complaint-a4-sheet" role="document" aria-label="客訴事件責任承擔暨追償同意書">
+      <div>
+        <!-- 主標題 -->
+        <h2 class="cmp-title">客訴事件責任承擔暨追償同意書</h2>
+
+        <!-- 頂部雙欄基本資料區 -->
+        <div class="cmp-header-grid">
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">立同意書人：</span>
+            <span id="cmpDocSigner" class="cmp-underline-input" contenteditable="true" title="點擊可輸入立同意書人姓名"></span>
+          </div>
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">身分證字號：</span>
+            <span id="cmpDocIdTop" class="cmp-underline-input" contenteditable="true" title="點擊可輸入身分證字號（與下方簽章欄同步）"></span>
+          </div>
+
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">公司名稱：</span>
+            <span id="cmpDocCompanyTop" class="cmp-underline-input is-default-text" contenteditable="true" title="點擊可微調公司名稱">不老邦健康事業有限公司</span>
+          </div>
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">服務店別：</span>
+            <span id="cmpDocBranch" class="cmp-underline-input is-default-text" contenteditable="true" title="點擊可微調服務店別">中清店</span>
+          </div>
+
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">服務品牌：</span>
+            <span id="cmpDocBrand" class="cmp-underline-input is-default-text" contenteditable="true" title="點擊可微調服務品牌">不老松足湯養身行館</span>
+          </div>
+          <div class="cmp-field-row">
+            <span class="cmp-field-label">聯絡電話：</span>
+            <span id="cmpDocPhone" class="cmp-underline-input" contenteditable="true" title="點擊可輸入聯絡電話"></span>
+          </div>
+        </div>
+
+        <!-- 前言 -->
+        <p class="cmp-intro">
+          本人就本次客戶申訴事件，已接受公司訪談並完成相關說明，特立本同意書如下：
+        </p>
+
+        <!-- 第一條至第七條正文 -->
+        <div class="cmp-articles">
+          <!-- 第一條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第一條</span>事實陳述</div>
+            <p class="cmp-para">本人確認已接受公司訪談，並就本事件向公司提出說明。</p>
+            <p class="cmp-para">本人保證所提供之陳述、資料及說明均屬真實。</p>
+          </div>
+
+          <!-- 第二條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第二條</span>公司管理權限</div>
+            <p class="cmp-para">
+              本人同意公司基於品牌形象維護、客戶權益保障、營運管理及風險控管之需要，得依公司規章制度及事件情節輕重採取相關管理措施，包括但不限於口頭警告、書面警告、停止排班、暫停合作、終止合作及其他必要處置措施。
+            </p>
+          </div>
+
+          <!-- 第三條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第三條</span>責任承擔</div>
+            <p class="cmp-para">
+              如因本人於服務期間之個人行為、言語、舉止、服務過程或其他可歸責於本人之事由，導致客戶、主管機關、司法機關或第三人提出：
+            </p>
+            <div class="cmp-two-col-items">
+              <div class="cmp-item-col">
+                <div>一、客戶申訴</div>
+                <div>二、消費爭議申訴</div>
+                <div>三、消保官申訴</div>
+                <div>四、檢舉案件</div>
+                <div>五、性騷擾申訴</div>
+                <div>六、行政調查</div>
+              </div>
+              <div class="cmp-item-col">
+                <div>七、行政裁罰</div>
+                <div>八、民事求償</div>
+                <div>九、刑事告訴</div>
+                <div>十、調解程序</div>
+                <div>十一、其他法律程序</div>
+              </div>
+            </div>
+            <p class="cmp-para">本人願依法自行負擔相關責任。</p>
+          </div>
+
+          <!-- 第四條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第四條</span>公司追償權</div>
+            <p class="cmp-para">
+              如因本事件導致公司、關係企業、加盟品牌、營業據點或相關單位遭受損害，包括但不限於：
+            </p>
+            <div class="cmp-two-col-items">
+              <div class="cmp-item-col">
+                <div>一、客戶賠償金</div>
+                <div>二、和解金</div>
+                <div>三、律師費</div>
+                <div>四、訴訟費用</div>
+                <div>五、行政罰鍰</div>
+              </div>
+              <div class="cmp-item-col">
+                <div>六、公關處理費用</div>
+                <div>七、營業損失</div>
+                <div>八、商譽損害所生之損失</div>
+                <div>九、其他因處理本事件所支出之費用</div>
+              </div>
+            </div>
+            <p class="cmp-para">本人同意依法負擔應負之責任，並同意賠償公司因此所受之一切損害。</p>
+            <p class="cmp-para">公司並保留依法向本人追償之權利。</p>
+          </div>
+
+          <!-- 第五條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第五條</span>品牌及商譽維護</div>
+            <p class="cmp-para">本人不得以任何方式：</p>
+            <div class="cmp-list-items">
+              <div>一、散布不實言論或惡意損害公司、品牌、主管、員工及合作夥伴商譽之言論。</div>
+              <div>二、發表損害公司商譽之言論</div>
+              <div>三、於網路、社群媒體或其他公開平台發表不實內容</div>
+              <div>四、惡意攻擊公司品牌、主管、員工或相關合作夥伴</div>
+            </div>
+            <p class="cmp-para">如因此造成公司損害，本人願負相關法律責任。</p>
+          </div>
+
+          <!-- 第六條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第六條</span>特別聲明</div>
+            <p class="cmp-para">本人確認：本同意書僅就本事件可能衍生之責任承擔及公司追償權利進行約定。</p>
+            <p class="cmp-para">本同意書之簽署，不代表公司認定本人已構成性騷擾、性侵害、刑事犯罪或其他違法行為。</p>
+            <p class="cmp-para">相關事實及法律責任，仍應依主管機關、司法機關或相關權責單位之認定為準。</p>
+          </div>
+
+          <!-- 第七條 -->
+          <div class="cmp-article-block">
+            <div class="cmp-article-heading"><span class="art-num">第七條</span>生效條款</div>
+            <p class="cmp-para">本人已詳閱本同意書全部內容，確認完全理解其法律效果後，自願簽署，絕無受脅迫、詐欺或其他不法情事。</p>
+            <p class="cmp-para">本同意書自簽署日起生效。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部雙欄立約與簽署區 -->
+      <footer class="cmp-footer-grid">
+        <div class="cmp-footer-left">
+          <div>此致</div>
+          <div class="cmp-sign-row">
+            <span class="cmp-field-label">公司名稱：</span>
+            <span id="cmpDocCompanyBottom" class="cmp-underline-input is-default-text" contenteditable="true" title="點擊可微調公司名稱">不老邦健康事業有限公司</span>
+          </div>
+        </div>
+
+        <div class="cmp-footer-right">
+          <div style="font-weight: 700;">立同意書人：</div>
+          <div class="cmp-sign-row">
+            <span class="cmp-field-label">簽名：</span>
+            <span id="cmpDocSignature" class="cmp-underline-input" contenteditable="true" title="留白供親筆簽名或點擊輸入"></span>
+          </div>
+          <div class="cmp-sign-row">
+            <span class="cmp-field-label">身分證字號：</span>
+            <span id="cmpDocIdBottom" class="cmp-underline-input" contenteditable="true" title="點擊可輸入身分證字號（與上方同步）"></span>
+          </div>
+          <div class="cmp-sign-row" style="white-space: nowrap;">
+            <span class="cmp-field-label">簽約日期：</span>
+            <span id="cmpDocSignYear" class="cmp-date-seg year" contenteditable="true" inputmode="numeric" title="民國年"></span>
+            <span style="margin: 0 3pt;">年</span>
+            <span id="cmpDocSignMonth" class="cmp-date-seg" contenteditable="true" inputmode="numeric" title="月"></span>
+            <span style="margin: 0 3pt;">月</span>
+            <span id="cmpDocSignDay" class="cmp-date-seg" contenteditable="true" inputmode="numeric" title="日"></span>
+            <span style="margin-left: 3pt;">日</span>
+          </div>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ==================== 【版面四】不老松 排休表（含直式班別表與橫式三個月預排表） ==================== -->
+    <div id="viewMain4" class="hidden-view">
+      <!-- 版面四-A：班別排休表 (A4 直式單月滿版 198mm x 286mm) -->
+      <div id="viewSubShift" class="a4-portrait-sheet">
+        <div class="shift-top-header">
+          <div id="sBrand" class="shift-brand" contenteditable="true" title="點擊可直接修改名稱">不老松</div>
+          <div id="sQuotaRule" class="shift-quota-rule" contenteditable="true" title="點擊可直接修改排休名額限制">星期一~星期四 排休15名( 早班4名 午班7名 晚班3名)</div>
+        </div>
+
+        <!-- 上半月 (1日 ~ 15日) -->
+        <section id="shiftSectionUpper" class="shift-section" style="flex: 17 1 0;">
+          <table class="shift-table" id="shiftTableUpper">
+            <colgroup>
+              <col class="scol-date" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            </colgroup>
+            <thead>
+              <tr class="shift-banner-row">
+                <th colspan="3" class="banner-month-cell">
+                  <span id="sMonthLabel1" contenteditable="true">1月</span><span id="sUpperSuffix" contenteditable="true">上排休表</span>
+                </th>
+                <th colspan="13" class="banner-rule-cell">
+                  <span id="sWeekendRule1" contenteditable="true">星期六.日 每人每月限排休2天</span>
+                </th>
+              </tr>
+              <tr class="shift-thead-row">
+                <th class="scol-date-th"></th>
+                <th colspan="4" class="double-red-right">
+                  <span id="sEarlyTitle1" class="shift-name-text" contenteditable="true">早班</span>
+                  <span id="sEarlyTime1" class="shift-time-text" contenteditable="true">8:00~11:00</span>
+                </th>
+                <th colspan="7" class="double-red-after double-red-right">
+                  <span id="sMidTitle1" class="shift-name-text" contenteditable="true">午班</span>
+                  <span id="sMidTime1" class="shift-time-text" contenteditable="true">12:00~17:00</span>
+                </th>
+                <th colspan="4" class="double-red-after">
+                  <span id="sNightTitle1" class="shift-name-text" contenteditable="true">晚班</span>
+                  <span id="sNightTime1" class="shift-time-text" contenteditable="true">18:00~20:00</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="shiftBodyUpper"></tbody>
+          </table>
+        </section>
+
+        <!-- 下半月 (16日 ~ 月底) -->
+        <section id="shiftSectionLower" class="shift-section" style="flex: 18 1 0;">
+          <table class="shift-table" id="shiftTableLower">
+            <colgroup>
+              <col class="scol-date" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+              <col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" /><col class="scol-slot" />
+            </colgroup>
+            <thead>
+              <tr class="shift-banner-row">
+                <th colspan="3" class="banner-month-cell">
+                  <span id="sMonthLabel2" contenteditable="true">1月</span><span id="sLowerSuffix" contenteditable="true">下排休表</span>
+                </th>
+                <th colspan="13" class="banner-rule-cell">
+                  <span id="sWeekendRule2" contenteditable="true">星期六.日 每人每月限排休2天</span>
+                </th>
+              </tr>
+              <tr class="shift-thead-row">
+                <th class="scol-date-th"></th>
+                <th colspan="4" class="double-red-right">
+                  <span id="sEarlyTitle2" class="shift-name-text" contenteditable="true">早班</span>
+                  <span id="sEarlyTime2" class="shift-time-text" contenteditable="true">8:00~11:00</span>
+                </th>
+                <th colspan="7" class="double-red-after double-red-right">
+                  <span id="sMidTitle2" class="shift-name-text" contenteditable="true">午班</span>
+                  <span id="sMidTime2" class="shift-time-text" contenteditable="true">12:00~17:00</span>
+                </th>
+                <th colspan="4" class="double-red-after">
+                  <span id="sNightTitle2" class="shift-name-text" contenteditable="true">晚班</span>
+                  <span id="sNightTime2" class="shift-time-text" contenteditable="true">18:00~20:00</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="shiftBodyLower"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- 版面四-B：中清 員工預排休假表 (A4 橫式連續三個月滿版 285mm x 197mm) -->
+      <div id="viewSubTeam" class="a4-landscape-sheet hidden-view show-holiday-bg show-diagonal"></div>
     </div>
-
-    <!-- 底部雙方簽章與立約日期 -->
-    <footer class="footer-sign-area">
-      <div class="signature-grid">
-        <div class="sign-col">
-          <div>甲方：不老松中清店</div>
-          <div>公司：不老邦健康事業有限公司</div>
-          <div>法定代理人：吳明曉</div>
-          <div>地址：台中市北區中清路一段856號</div>
-        </div>
-        <div class="sign-col">
-          <div>乙方：</div>
-          <div>姓名：</div>
-          <div>身分證字號：</div>
-          <div>地址：</div>
-        </div>
-      </div>
-
-      <div class="roc-date-line">
-        中　　華　　民　　國<span class="roc-date-gap-lg"></span>年<span class="roc-date-gap-md"></span>月<span class="roc-date-gap-md"></span>日
-      </div>
-    </footer>
   </main>
 
-  <script>
-    const STORAGE_KEY = "bulaosong_contract_dates_v1";
+  <!-- ==================== 系統頁尾 (列印時自動隱藏) ==================== -->
+  <footer class="no-print bg-white border-t border-slate-200 py-3 px-4 mt-4 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1">
+      <span>不老松中清店 行政表單整合系統 V3.0 • 支援單張 A4 直式／橫式自動切換列印</span>
+      <span class="font-bold text-slate-700 tracking-wider">原點數位科技 V3.0</span>
+    </div>
+  </footer>
 
-    const DEFAULT_DATES = {
+  <!-- ==================== 自訂確認對話框 (取代 confirm) ==================== -->
+  <div id="confirmModal" class="no-print fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="modalTitle" class="text-base font-bold text-slate-800">確認操作？</h3>
+      <p id="modalDesc" class="text-sm text-slate-600">請確認是否執行此操作。</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+          取消
+        </button>
+        <button id="btnConfirmModal" type="button" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-medium">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_INTEGRATED_V3 = "bulaosong_admin_integrated_v3_0";
+    const LEGACY_KEYS = [
+      "bulaosong_admin_integrated_v2_0",
+      "bulaosong_schedule_system_v5",
+      "bulaosong_schedule_system_v4",
+      "bulaosong_schedule_system_v3"
+    ];
+    const DEFAULT_EMPLOYEES = ["淑惠", "采蓁", "秀慈", "素珍", "佳貝", "小均"];
+    const WEEKDAYS_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+    // 台灣 2025 (114年) ～ 2028 (117年) 完整國定假日與補假資料庫
+    const TAIWAN_HOLIDAYS = {
+      "2025-01-01": "元旦", "2025-01-27": "小年夜", "2025-01-28": "除夕",
+      "2025-01-29": "春節初一", "2025-01-30": "春節初二", "2025-01-31": "春節初三",
+      "2025-02-28": "和平紀念日", "2025-04-03": "兒童節(補假)", "2025-04-04": "兒童節 / 清明節",
+      "2025-05-01": "勞動節", "2025-05-30": "端午節(補假)", "2025-05-31": "端午節",
+      "2025-09-28": "教師節", "2025-09-29": "教師節(補假)", "2025-10-06": "中秋節",
+      "2025-10-10": "國慶日", "2025-10-24": "台灣光復紀念日(補假)", "2025-10-25": "台灣光復紀念日",
+      "2025-12-25": "行憲紀念日",
+
+      "2026-01-01": "元旦", "2026-02-15": "小年夜", "2026-02-16": "除夕",
+      "2026-02-17": "春節初一", "2026-02-18": "春節初二", "2026-02-19": "春節初三",
+      "2026-02-20": "春節(補假)", "2026-02-27": "和平紀念日(補假)", "2026-02-28": "和平紀念日",
+      "2026-04-03": "兒童節(補假)", "2026-04-04": "兒童節", "2026-04-05": "清明節",
+      "2026-04-06": "清明節(補假)", "2026-05-01": "勞動節", "2026-06-19": "端午節",
+      "2026-09-25": "中秋節", "2026-09-28": "教師節", "2026-10-09": "國慶日(補假)",
+      "2026-10-10": "國慶日", "2026-10-25": "台灣光復紀念日", "2026-10-26": "台灣光復紀念日(補假)",
+      "2026-12-25": "行憲紀念日",
+
+      "2027-01-01": "元旦", "2027-02-04": "小年夜", "2027-02-05": "除夕",
+      "2027-02-06": "春節初一", "2027-02-07": "春節初二", "2027-02-08": "春節初三",
+      "2027-02-09": "春節(補假)", "2027-02-10": "春節(補假)", "2027-02-28": "和平紀念日",
+      "2027-03-01": "和平紀念日(補假)", "2027-04-04": "兒童節", "2027-04-05": "清明節",
+      "2027-04-06": "兒童節(補假)", "2027-04-30": "勞動節(補假)", "2027-05-01": "勞動節",
+      "2027-06-09": "端午節", "2027-09-15": "中秋節", "2027-09-28": "教師節",
+      "2027-10-10": "國慶日", "2027-10-11": "國慶日(補假)", "2027-10-25": "台灣光復紀念日",
+      "2027-12-24": "行憲紀念日(補假)", "2027-12-25": "行憲紀念日",
+
+      "2028-01-01": "元旦", "2028-01-25": "小年夜", "2028-01-26": "除夕",
+      "2028-01-27": "春節初一", "2028-01-28": "春節初二", "2028-01-29": "春節初三",
+      "2028-01-31": "春節(補假)", "2028-02-28": "和平紀念日", "2028-04-03": "兒童節(補假)",
+      "2028-04-04": "兒童節 / 清明節", "2028-05-01": "勞動節", "2028-05-28": "端午節",
+      "2028-05-29": "端午節(補假)", "2028-09-28": "教師節", "2028-10-02": "中秋節(補假)",
+      "2028-10-03": "中秋節", "2028-10-10": "國慶日", "2028-10-25": "台灣光復紀念日",
+      "2028-12-25": "行憲紀念日"
+    };
+
+    const FIXED_HOLIDAYS = {
+      "01-01": "元旦", "02-28": "和平紀念日", "04-04": "兒童節",
+      "04-05": "清明節", "05-01": "勞動節", "09-28": "教師節",
+      "10-10": "國慶日", "10-25": "台灣光復紀念日", "12-25": "行憲紀念日"
+    };
+
+    function getNextMonthDate() {
+      const now = new Date();
+      let y = now.getFullYear();
+      let m = now.getMonth() + 2;
+      if (m > 12) {
+        m -= 12;
+        y += 1;
+      }
+      return { year: y, month: m };
+    }
+
+    const DEFAULT_C1_DATES = {
       startYear: "115",
       startMonth: "1",
       startDay: "1",
@@ -514,146 +1810,1630 @@
       endDay: "31"
     };
 
-    let dateState = { ...DEFAULT_DATES };
+    const DEFAULT_C2_DATES = {
+      startYear: "",
+      startMonth: "",
+      startDay: "",
+      endYear: "",
+      endMonth: "",
+      endDay: "",
+      months: ""
+    };
 
-    // 雙向綁定元素對照表
-    const FIELD_PAIRS = [
-      { key: "startYear", docId: "docStartYear", inpId: "inpStartYear" },
-      { key: "startMonth", docId: "docStartMonth", inpId: "inpStartMonth" },
-      { key: "startDay", docId: "docStartDay", inpId: "inpStartDay" },
-      { key: "endYear", docId: "docEndYear", inpId: "inpEndYear" },
-      { key: "endMonth", docId: "docEndMonth", inpId: "inpEndMonth" },
-      { key: "endDay", docId: "docEndDay", inpId: "inpEndDay" }
-    ];
+    const DEFAULT_COMPLAINT_STATE = {
+      signer: "",
+      idNo: "",
+      companyTop: "不老邦健康事業有限公司",
+      branch: "中清店",
+      brand: "不老松足湯養身行館",
+      phone: "",
+      companyBottom: "不老邦健康事業有限公司",
+      signature: "",
+      signYear: "",
+      signMonth: "",
+      signDay: ""
+    };
 
-    let saveToastTimer = null;
-    function notifySaved() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(dateState));
-      } catch (e) {
-        console.warn("無法寫入 localStorage", e);
+    const DEFAULT_SHIFT_TEXTS = {
+      brand: "不老松",
+      quotaRule: "星期一~星期四 排休15名( 早班4名 午班7名 晚班3名)",
+      upperSuffix: "上排休表",
+      lowerSuffix: "下排休表",
+      weekendRule1: "星期六.日 每人每月限排休2天",
+      weekendRule2: "星期六.日 每人每月限排休2天",
+      earlyTitle1: "早班",
+      earlyTime1: "8:00~11:00",
+      midTitle1: "午班",
+      midTime1: "12:00~17:00",
+      nightTitle1: "晚班",
+      nightTime1: "18:00~20:00",
+      earlyTitle2: "早班",
+      earlyTime2: "8:00~11:00",
+      midTitle2: "午班",
+      midTime2: "12:00~17:00",
+      nightTitle2: "晚班",
+      nightTime2: "18:00~20:00"
+    };
+
+    const nextMonthInit = getNextMonthDate();
+
+    // 系統整合狀態（預設開啟 mainTab: "complaint"，即版面三：客訴事件責任承擔暨追償同意書）
+    let appState = {
+      mainTab: "complaint",
+      scheduleSubTab: "shift",
+      contract1: {
+        partyA: "不老松中清店",
+        partyB: "",
+        workScope: "按摩師、足健師",
+        dates: { ...DEFAULT_C1_DATES }
+      },
+      contract2: {
+        partyA: "不老松中清店",
+        partyB: "",
+        workScope: "按摩師、足健師",
+        dates: { ...DEFAULT_C2_DATES }
+      },
+      complaint: { ...DEFAULT_COMPLAINT_STATE },
+      shift: {
+        year: nextMonthInit.year,
+        month: nextMonthInit.month,
+        texts: { ...DEFAULT_SHIFT_TEXTS },
+        customMonthLabels: {},
+        manualHolidayOverrides: {},
+        cells: {}
+      },
+      team: {
+        year: 2026,
+        month: 11,
+        title: "中清 員工預排休假表",
+        dept: "毛巾部",
+        employees: [...DEFAULT_EMPLOYEES],
+        showDiagonal: true,
+        showHolidayBg: true,
+        autoFillTotal: true,
+        manualHolidayOverrides: {},
+        cellData: {},
+        customTopTotals: {},
+        customEmpTotals: {}
       }
-      const indicator = document.getElementById("saveIndicator");
-      if (indicator) {
-        indicator.style.opacity = "1";
-        clearTimeout(saveToastTimer);
-        saveToastTimer = setTimeout(() => {
-          indicator.style.opacity = "0";
-        }, 1800);
-      }
+    };
+
+    // 共用工具函式
+    function pad2(n) {
+      return String(n).padStart(2, "0");
     }
 
-    function loadSavedDates() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          dateState = { ...DEFAULT_DATES, ...parsed };
-        }
-      } catch (e) {
-        console.warn("讀取 localStorage 失敗", e);
-      }
-    }
-
-    function renderDatesToUI() {
-      FIELD_PAIRS.forEach(({ key, docId, inpId }) => {
-        const docEl = document.getElementById(docId);
-        const inpEl = document.getElementById(inpId);
-        if (docEl && docEl.textContent !== dateState[key]) {
-          docEl.textContent = dateState[key];
-        }
-        if (inpEl && inpEl.value !== dateState[key]) {
-          inpEl.value = dateState[key];
-        }
-      });
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function sanitizeDigits(rawStr) {
       return String(rawStr || "").replace(/[^\d]/g, "");
     }
 
-    // 綁定雙向同步事件
-    FIELD_PAIRS.forEach(({ key, docId, inpId }, index) => {
-      const docEl = document.getElementById(docId);
-      const inpEl = document.getElementById(inpId);
+    function getHolidayName(year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      if (TAIWAN_HOLIDAYS[fullKey]) return TAIWAN_HOLIDAYS[fullKey];
+      if (year < 2025 || year > 2028) {
+        const mdKey = `${pad2(month)}-${pad2(day)}`;
+        if (FIXED_HOLIDAYS[mdKey]) return FIXED_HOLIDAYS[mdKey];
+      }
+      return null;
+    }
 
-      // 從頂部工具列輸入框同步至契約本文
-      inpEl.addEventListener("input", () => {
-        const cleaned = sanitizeDigits(inpEl.value);
-        dateState[key] = cleaned;
-        docEl.textContent = cleaned || "　";
-        notifySaved();
-      });
+    function isRedDayFor(overrides, year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      if (overrides && Object.prototype.hasOwnProperty.call(overrides, fullKey)) {
+        return overrides[fullKey];
+      }
+      const dow = new Date(year, month - 1, day).getDay();
+      if (dow === 0 || dow === 6) return true;
+      return Boolean(getHolidayName(year, month, day));
+    }
 
-      inpEl.addEventListener("blur", () => {
-        if (!dateState[key]) {
-          dateState[key] = DEFAULT_DATES[key];
+    // 狀態儲存與載入
+    function saveAppState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_INTEGRATED_V3, JSON.stringify(appState));
+      } catch (err) {
+        console.warn("儲存暫存失敗", err);
+      }
+    }
+
+    function loadAppState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_INTEGRATED_V3);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.mainTab) appState.mainTab = parsed.mainTab;
+          if (parsed.scheduleSubTab) appState.scheduleSubTab = parsed.scheduleSubTab;
+          if (parsed.contract1) {
+            appState.contract1 = {
+              ...appState.contract1,
+              ...parsed.contract1,
+              dates: { ...DEFAULT_C1_DATES, ...(parsed.contract1.dates || {}) }
+            };
+          }
+          if (parsed.contract2) {
+            appState.contract2 = {
+              ...appState.contract2,
+              ...parsed.contract2,
+              dates: { ...DEFAULT_C2_DATES, ...(parsed.contract2.dates || {}) }
+            };
+          }
+          if (parsed.complaint) {
+            appState.complaint = {
+              ...DEFAULT_COMPLAINT_STATE,
+              ...parsed.complaint
+            };
+          }
+          if (parsed.shift) {
+            appState.shift = {
+              ...appState.shift,
+              ...parsed.shift,
+              texts: { ...DEFAULT_SHIFT_TEXTS, ...(parsed.shift.texts || {}) }
+            };
+          }
+          if (parsed.team) {
+            appState.team = {
+              ...appState.team,
+              ...parsed.team,
+              employees: Array.isArray(parsed.team.employees) && parsed.team.employees.length > 0
+                ? parsed.team.employees
+                : [...DEFAULT_EMPLOYEES]
+            };
+          }
+          return;
         }
-        renderDatesToUI();
-        notifySaved();
-      });
 
-      // 從契約本文直接點擊編輯同步至頂部工具列
-      docEl.addEventListener("input", () => {
-        const cleaned = sanitizeDigits(docEl.textContent);
-        dateState[key] = cleaned;
-        inpEl.value = cleaned;
-        notifySaved();
-      });
-
-      docEl.addEventListener("blur", () => {
-        const cleaned = sanitizeDigits(docEl.textContent);
-        dateState[key] = cleaned || DEFAULT_DATES[key];
-        renderDatesToUI();
-        notifySaved();
-      });
-
-      // 按 Enter 跳下一個日期欄位，避免換行破壞契約版面
-      docEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          if (index + 1 < FIELD_PAIRS.length) {
-            const nextDoc = document.getElementById(FIELD_PAIRS[index + 1].docId);
-            if (nextDoc) {
-              nextDoc.focus();
-              const range = document.createRange();
-              const sel = window.getSelection();
-              range.selectNodeContents(nextDoc);
-              sel.removeAllRanges();
-              sel.addRange(range);
+        // 若首次進入 V3.0，嘗試繼承 V2.0 或舊版排休表資料
+        for (const legacyKey of LEGACY_KEYS) {
+          const oldRaw = localStorage.getItem(legacyKey);
+          if (oldRaw) {
+            const oldParsed = JSON.parse(oldRaw);
+            if (oldParsed.contract1) {
+              appState.contract1 = {
+                ...appState.contract1,
+                ...oldParsed.contract1,
+                dates: { ...DEFAULT_C1_DATES, ...(oldParsed.contract1.dates || {}) }
+              };
             }
-          } else {
-            docEl.blur();
+            if (oldParsed.contract2) {
+              appState.contract2 = {
+                ...appState.contract2,
+                ...oldParsed.contract2,
+                dates: { ...DEFAULT_C2_DATES, ...(oldParsed.contract2.dates || {}) }
+              };
+            }
+            if (oldParsed.shift) {
+              appState.shift = {
+                ...appState.shift,
+                ...oldParsed.shift,
+                texts: { ...DEFAULT_SHIFT_TEXTS, ...(oldParsed.shift.texts || {}) }
+              };
+            }
+            if (oldParsed.team) {
+              appState.team = {
+                ...appState.team,
+                ...oldParsed.team,
+                employees: Array.isArray(oldParsed.team.employees) && oldParsed.team.employees.length > 0
+                  ? oldParsed.team.employees
+                  : [...DEFAULT_EMPLOYEES]
+              };
+            }
+            break;
           }
         }
+      } catch (err) {
+        console.warn("讀取暫存失敗", err);
+      }
+    }
+
+    // Toast 通知
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("statusToast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    // 自訂確認對話框
+    const elConfirmModal = document.getElementById("confirmModal");
+    let pendingConfirmFn = null;
+
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalDesc").textContent = desc;
+      pendingConfirmFn = onConfirm;
+      elConfirmModal.classList.remove("hidden");
+      elConfirmModal.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      elConfirmModal.classList.add("hidden");
+      elConfirmModal.classList.remove("flex");
+      pendingConfirmFn = null;
+    }
+
+    document.getElementById("btnCancelModal").addEventListener("click", closeConfirmModal);
+    document.getElementById("btnConfirmModal").addEventListener("click", () => {
+      if (typeof pendingConfirmFn === "function") pendingConfirmFn();
+      closeConfirmModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!elConfirmModal.classList.contains("hidden")) {
+          closeConfirmModal();
+        } else if (document.activeElement && document.activeElement.isContentEditable) {
+          document.activeElement.blur();
+        }
+      } else if (e.key === "Enter" && !elConfirmModal.classList.contains("hidden")) {
+        e.preventDefault();
+        if (typeof pendingConfirmFn === "function") pendingConfirmFn();
+        closeConfirmModal();
+      }
+    });
+
+    // =====================================================================
+    // JSON 備份匯出 / 匯入
+    // =====================================================================
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      try {
+        const dataStr = JSON.stringify(appState, null, 2);
+        const blob = new Blob([dataStr], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const now = new Date();
+        const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+        a.href = url;
+        a.download = `不老松中清店行政表單備份V3_${stamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("已匯出完整 JSON 備份檔案");
+      } catch (err) {
+        showToast("匯出失敗：" + err.message);
+      }
+    });
+
+    const fileImportJson = document.getElementById("fileImportJson");
+    document.getElementById("btnImportJson").addEventListener("click", () => {
+      fileImportJson.value = "";
+      fileImportJson.click();
+    });
+
+    fileImportJson.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || (!parsed.contract1 && !parsed.contract2 && !parsed.complaint && !parsed.shift && !parsed.team)) {
+            showToast("檔案格式不正確，請選擇本系統匯出的備份檔");
+            return;
+          }
+          if (parsed.contract1) appState.contract1 = { ...appState.contract1, ...parsed.contract1 };
+          if (parsed.contract2) appState.contract2 = { ...appState.contract2, ...parsed.contract2 };
+          if (parsed.complaint) appState.complaint = { ...DEFAULT_COMPLAINT_STATE, ...parsed.complaint };
+          if (parsed.shift) {
+            appState.shift = {
+              ...appState.shift,
+              ...parsed.shift,
+              texts: { ...DEFAULT_SHIFT_TEXTS, ...(parsed.shift.texts || {}) }
+            };
+          }
+          if (parsed.team) {
+            appState.team = {
+              ...appState.team,
+              ...parsed.team,
+              employees: Array.isArray(parsed.team.employees) && parsed.team.employees.length > 0
+                ? parsed.team.employees
+                : [...DEFAULT_EMPLOYEES]
+            };
+          }
+          saveAppState();
+          renderContract1();
+          renderContract2();
+          renderComplaintForm();
+          initTab1Selectors();
+          bindTab1EditableHeaders();
+          renderTab1ShiftTable();
+          syncTab2Controls();
+          renderTab2EmployeeManager();
+          renderTab2Tables();
+          showToast("已成功從備份檔還原全部資料");
+        } catch (err) {
+          showToast("讀取 JSON 失敗，檔案可能已損毀");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // =====================================================================
+    // 四大主版面與列印方向控制中心
+    // =====================================================================
+    const dynamicPageStyle = document.getElementById("dynamicPageStyle");
+    const mainTabBtn1 = document.getElementById("mainTabBtn1");
+    const mainTabBtn2 = document.getElementById("mainTabBtn2");
+    const mainTabBtn3 = document.getElementById("mainTabBtn3");
+    const mainTabBtn4 = document.getElementById("mainTabBtn4");
+
+    const toolbarMain1 = document.getElementById("toolbarMain1");
+    const toolbarMain2 = document.getElementById("toolbarMain2");
+    const toolbarMain3 = document.getElementById("toolbarMain3");
+    const toolbarMain4 = document.getElementById("toolbarMain4");
+
+    const viewMain1 = document.getElementById("viewMain1");
+    const viewMain2 = document.getElementById("viewMain2");
+    const viewMain3 = document.getElementById("viewMain3");
+    const viewMain4 = document.getElementById("viewMain4");
+
+    const btnPrintLabel = document.getElementById("btnPrintLabel");
+    const tipBannerText = document.getElementById("tipBannerText");
+
+    function updatePrintOrientation() {
+      if (appState.mainTab === "contract1" || appState.mainTab === "contract2" || appState.mainTab === "complaint") {
+        dynamicPageStyle.textContent = `@page { size: A4 portrait; margin: 0; }`;
+        btnPrintLabel.textContent = "列印本頁 A4 (直式)";
+      } else if (appState.scheduleSubTab === "shift") {
+        dynamicPageStyle.textContent = `@page { size: A4 portrait; margin: 5mm 6mm; }`;
+        btnPrintLabel.textContent = "列印本頁 A4 (直式)";
+      } else {
+        dynamicPageStyle.textContent = `@page { size: A4 landscape; margin: 5mm 6mm; }`;
+        btnPrintLabel.textContent = "列印本頁 A4 (橫式)";
+      }
+    }
+
+    function switchMainTab(tabId) {
+      appState.mainTab = tabId;
+      saveAppState();
+
+      const activeBtnClass = "px-2.5 py-1.5 rounded-lg text-xs font-bold transition shadow-xs bg-white text-blue-700 border border-blue-200";
+      const inactiveBtnClass = "px-2.5 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900";
+
+      mainTabBtn1.className = tabId === "contract1" ? activeBtnClass : inactiveBtnClass;
+      mainTabBtn2.className = tabId === "contract2" ? activeBtnClass : inactiveBtnClass;
+      mainTabBtn3.className = tabId === "complaint" ? activeBtnClass : inactiveBtnClass;
+      mainTabBtn4.className = tabId === "schedule" ? activeBtnClass : inactiveBtnClass;
+
+      toolbarMain1.classList.toggle("hidden", tabId !== "contract1");
+      toolbarMain2.classList.toggle("hidden", tabId !== "contract2");
+      toolbarMain3.classList.toggle("hidden", tabId !== "complaint");
+      toolbarMain4.classList.toggle("hidden", tabId !== "schedule");
+
+      viewMain1.classList.toggle("hidden-view", tabId !== "contract1");
+      viewMain2.classList.toggle("hidden-view", tabId !== "contract2");
+      viewMain3.classList.toggle("hidden-view", tabId !== "complaint");
+      viewMain4.classList.toggle("hidden-view", tabId !== "schedule");
+
+      if (tabId === "contract1") {
+        tipBannerText.innerHTML = '💡 <strong>版面一（一年一約版）：</strong>點擊第一點藍底日期或上方輸入框皆可雙向修改契約期間，亦可使用「+1年續約」按鈕；列印時自動隱藏藍底並呈現單張 A4 直式正式契約。';
+      } else if (tabId === "contract2") {
+        tipBannerText.innerHTML = '💡 <strong>版面二（自訂月數版）：</strong>第一點所有日期與「共＿個月」底線欄位皆可直接點擊填寫或清空，輸入完整起訖年月日會自動計算月數；列印時自動隱藏藍底提示，僅保留純黑底線與標準單張 A4 直式排版。';
+      } else if (tabId === "complaint") {
+        tipBannerText.innerHTML = '💡 <strong>版面三（客訴事件責任承擔暨追償同意書）：</strong>已將原本兩頁紙本內容一字不漏整合為單張標準 A4 直式版面；所有底線欄位皆可直接點擊編輯，身分證字號上下欄位自動同步，列印時自動隱藏藍底提示。';
+      } else {
+        switchScheduleSubTab(appState.scheduleSubTab);
+      }
+
+      updatePrintOrientation();
+    }
+
+    mainTabBtn1.addEventListener("click", () => switchMainTab("contract1"));
+    mainTabBtn2.addEventListener("click", () => switchMainTab("contract2"));
+    mainTabBtn3.addEventListener("click", () => switchMainTab("complaint"));
+    mainTabBtn4.addEventListener("click", () => switchMainTab("schedule"));
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    // =====================================================================
+    // 【版面一】契約書（一年一約版）雙向綁定邏輯
+    // =====================================================================
+    const C1_PAIRS = [
+      { key: "startYear", docId: "c1DocStartYear", inpId: "c1InpStartYear" },
+      { key: "startMonth", docId: "c1DocStartMonth", inpId: "c1InpStartMonth" },
+      { key: "startDay", docId: "c1DocStartDay", inpId: "c1InpStartDay" },
+      { key: "endYear", docId: "c1DocEndYear", inpId: "c1InpEndYear" },
+      { key: "endMonth", docId: "c1DocEndMonth", inpId: "c1InpEndMonth" },
+      { key: "endDay", docId: "c1DocEndDay", inpId: "c1InpEndDay" }
+    ];
+
+    function renderContract1() {
+      document.getElementById("c1PartyA").textContent = appState.contract1.partyA;
+      document.getElementById("c1PartyB").textContent = appState.contract1.partyB;
+      document.getElementById("c1WorkScope").textContent = appState.contract1.workScope;
+
+      C1_PAIRS.forEach(({ key, docId, inpId }) => {
+        const val = appState.contract1.dates[key] ?? "";
+        const docEl = document.getElementById(docId);
+        const inpEl = document.getElementById(inpId);
+        if (docEl.textContent !== val) docEl.textContent = val;
+        if (inpEl.value !== val) inpEl.value = val;
       });
+    }
+
+    function initContract1Bindings() {
+      const bindHeaderField = (id, field) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          appState.contract1[field] = el.textContent;
+          saveAppState();
+        });
+      };
+      bindHeaderField("c1PartyA", "partyA");
+      bindHeaderField("c1PartyB", "partyB");
+      bindHeaderField("c1WorkScope", "workScope");
+
+      C1_PAIRS.forEach(({ key, docId, inpId }, idx) => {
+        const docEl = document.getElementById(docId);
+        const inpEl = document.getElementById(inpId);
+
+        inpEl.addEventListener("input", () => {
+          const cleaned = sanitizeDigits(inpEl.value);
+          appState.contract1.dates[key] = cleaned;
+          docEl.textContent = cleaned;
+          saveAppState();
+        });
+
+        inpEl.addEventListener("blur", () => {
+          if (!appState.contract1.dates[key]) {
+            appState.contract1.dates[key] = DEFAULT_C1_DATES[key];
+          }
+          renderContract1();
+          saveAppState();
+        });
+
+        docEl.addEventListener("input", () => {
+          const cleaned = sanitizeDigits(docEl.textContent);
+          appState.contract1.dates[key] = cleaned;
+          inpEl.value = cleaned;
+          saveAppState();
+        });
+
+        docEl.addEventListener("blur", () => {
+          const cleaned = sanitizeDigits(docEl.textContent);
+          appState.contract1.dates[key] = cleaned || DEFAULT_C1_DATES[key];
+          renderContract1();
+          saveAppState();
+        });
+
+        docEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (idx + 1 < C1_PAIRS.length) {
+              document.getElementById(C1_PAIRS[idx + 1].docId).focus();
+            } else {
+              docEl.blur();
+            }
+          }
+        });
+      });
+
+      document.getElementById("c1BtnPlusYear").addEventListener("click", () => {
+        const sy = parseInt(appState.contract1.dates.startYear, 10) || 115;
+        const ey = parseInt(appState.contract1.dates.endYear, 10) || 115;
+        appState.contract1.dates.startYear = String(sy + 1);
+        appState.contract1.dates.endYear = String(ey + 1);
+        renderContract1();
+        saveAppState();
+        showToast(`已續約順延至民國 ${sy + 1} 年`);
+      });
+
+      document.getElementById("c1BtnReset").addEventListener("click", () => {
+        appState.contract1.dates = { ...DEFAULT_C1_DATES };
+        renderContract1();
+        saveAppState();
+        showToast("已重設為 115年1月1日～12月31日");
+      });
+    }
+
+    // =====================================================================
+    // 【版面二】契約書（自訂月數版）雙向綁定與自動計算月數邏輯
+    // =====================================================================
+    const C2_PAIRS = [
+      { key: "startYear", docId: "c2DocStartYear", inpId: "c2InpStartYear" },
+      { key: "startMonth", docId: "c2DocStartMonth", inpId: "c2InpStartMonth" },
+      { key: "startDay", docId: "c2DocStartDay", inpId: "c2InpStartDay" },
+      { key: "endYear", docId: "c2DocEndYear", inpId: "c2InpEndYear" },
+      { key: "endMonth", docId: "c2DocEndMonth", inpId: "c2InpEndMonth" },
+      { key: "endDay", docId: "c2DocEndDay", inpId: "c2InpEndDay" },
+      { key: "months", docId: "c2DocMonths", inpId: "c2InpMonths" }
+    ];
+
+    function autoCalcContract2Months() {
+      const d = appState.contract2.dates;
+      const sy = parseInt(d.startYear, 10);
+      const sm = parseInt(d.startMonth, 10);
+      const sd = parseInt(d.startDay, 10);
+      const ey = parseInt(d.endYear, 10);
+      const em = parseInt(d.endMonth, 10);
+      const ed = parseInt(d.endDay, 10);
+
+      if (!sy || !sm || !sd || !ey || !em || !ed) return;
+      if (sm < 1 || sm > 12 || em < 1 || em > 12 || sd < 1 || sd > 31 || ed < 1 || ed > 31) return;
+
+      const startDate = new Date(sy + 1911, sm - 1, sd);
+      const endDate = new Date(ey + 1911, em - 1, ed);
+      if (endDate < startDate) return;
+
+      let totalMonths = (ey - sy) * 12 + (em - sm);
+      const lastDayOfEndMonth = new Date(ey + 1911, em, 0).getDate();
+      if (sd === 1 && ed === lastDayOfEndMonth) {
+        totalMonths += 1;
+      } else if (ed >= sd - 1) {
+        // 滿月維持 totalMonths
+      } else {
+        totalMonths = Math.max(1, totalMonths);
+      }
+
+      if (totalMonths >= 1) {
+        appState.contract2.dates.months = String(totalMonths);
+      }
+    }
+
+    function renderContract2() {
+      document.getElementById("c2PartyA").textContent = appState.contract2.partyA;
+      document.getElementById("c2PartyB").textContent = appState.contract2.partyB;
+      document.getElementById("c2WorkScope").textContent = appState.contract2.workScope;
+
+      C2_PAIRS.forEach(({ key, docId, inpId }) => {
+        const val = appState.contract2.dates[key] ?? "";
+        const docEl = document.getElementById(docId);
+        const inpEl = document.getElementById(inpId);
+        if (docEl.textContent !== val) docEl.textContent = val;
+        if (inpEl.value !== val) inpEl.value = val;
+      });
+    }
+
+    function fillContract2FromToday(durationMonths) {
+      const now = new Date();
+      const sy = now.getFullYear() - 1911;
+      const sm = now.getMonth() + 1;
+      const sd = now.getDate();
+
+      const endObj = new Date(now.getFullYear(), now.getMonth() + durationMonths, sd - 1);
+      const ey = endObj.getFullYear() - 1911;
+      const em = endObj.getMonth() + 1;
+      const ed = endObj.getDate();
+
+      appState.contract2.dates = {
+        startYear: String(sy),
+        startMonth: String(sm),
+        startDay: String(sd),
+        endYear: String(ey),
+        endMonth: String(em),
+        endDay: String(ed),
+        months: String(durationMonths)
+      };
+      renderContract2();
+      saveAppState();
+      showToast(`已帶入今日起算 ${durationMonths} 個月（民國 ${sy}/${sm}/${sd} ～ ${ey}/${em}/${ed}）`);
+    }
+
+    function initContract2Bindings() {
+      const bindHeaderField = (id, field) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          appState.contract2[field] = el.textContent;
+          saveAppState();
+        });
+      };
+      bindHeaderField("c2PartyA", "partyA");
+      bindHeaderField("c2PartyB", "partyB");
+      bindHeaderField("c2WorkScope", "workScope");
+
+      C2_PAIRS.forEach(({ key, docId, inpId }, idx) => {
+        const docEl = document.getElementById(docId);
+        const inpEl = document.getElementById(inpId);
+
+        inpEl.addEventListener("input", () => {
+          const cleaned = sanitizeDigits(inpEl.value);
+          appState.contract2.dates[key] = cleaned;
+          if (key !== "months") {
+            autoCalcContract2Months();
+            renderContract2();
+          } else {
+            docEl.textContent = cleaned;
+          }
+          saveAppState();
+        });
+
+        docEl.addEventListener("input", () => {
+          const cleaned = sanitizeDigits(docEl.textContent);
+          appState.contract2.dates[key] = cleaned;
+          inpEl.value = cleaned;
+          if (key !== "months") {
+            autoCalcContract2Months();
+            document.getElementById("c2DocMonths").textContent = appState.contract2.dates.months;
+            document.getElementById("c2InpMonths").value = appState.contract2.dates.months;
+          }
+          saveAppState();
+        });
+
+        docEl.addEventListener("blur", () => {
+          const cleaned = sanitizeDigits(docEl.textContent);
+          appState.contract2.dates[key] = cleaned;
+          renderContract2();
+          saveAppState();
+        });
+
+        docEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (idx + 1 < C2_PAIRS.length) {
+              document.getElementById(C2_PAIRS[idx + 1].docId).focus();
+            } else {
+              docEl.blur();
+            }
+          }
+        });
+      });
+
+      document.getElementById("c2BtnToday3M").addEventListener("click", () => fillContract2FromToday(3));
+      document.getElementById("c2BtnToday6M").addEventListener("click", () => fillContract2FromToday(6));
+
+      document.getElementById("c2BtnClearBlank").addEventListener("click", () => {
+        appState.contract2.dates = { ...DEFAULT_C2_DATES };
+        renderContract2();
+        saveAppState();
+        showToast("已清空日期欄位（可直接列印手填）");
+      });
+    }
+
+    // =====================================================================
+    // 【版面三】客訴事件責任承擔暨追償同意書 雙向同步與快捷操作
+    // =====================================================================
+    function renderComplaintForm() {
+      const c = appState.complaint;
+
+      const docSigner = document.getElementById("cmpDocSigner");
+      const inpSigner = document.getElementById("cmpInpSigner");
+      if (docSigner.textContent !== c.signer) docSigner.textContent = c.signer;
+      if (inpSigner.value !== c.signer) inpSigner.value = c.signer;
+
+      const docIdTop = document.getElementById("cmpDocIdTop");
+      const docIdBottom = document.getElementById("cmpDocIdBottom");
+      const inpIdNo = document.getElementById("cmpInpIdNo");
+      if (docIdTop.textContent !== c.idNo) docIdTop.textContent = c.idNo;
+      if (docIdBottom.textContent !== c.idNo) docIdBottom.textContent = c.idNo;
+      if (inpIdNo.value !== c.idNo) inpIdNo.value = c.idNo;
+
+      const docPhone = document.getElementById("cmpDocPhone");
+      const inpPhone = document.getElementById("cmpInpPhone");
+      if (docPhone.textContent !== c.phone) docPhone.textContent = c.phone;
+      if (inpPhone.value !== c.phone) inpPhone.value = c.phone;
+
+      const docCompanyTop = document.getElementById("cmpDocCompanyTop");
+      const docCompanyBottom = document.getElementById("cmpDocCompanyBottom");
+      if (docCompanyTop.textContent !== c.companyTop) docCompanyTop.textContent = c.companyTop;
+      if (docCompanyBottom.textContent !== c.companyBottom) docCompanyBottom.textContent = c.companyBottom;
+
+      const docBranch = document.getElementById("cmpDocBranch");
+      const docBrand = document.getElementById("cmpDocBrand");
+      const docSignature = document.getElementById("cmpDocSignature");
+      if (docBranch.textContent !== c.branch) docBranch.textContent = c.branch;
+      if (docBrand.textContent !== c.brand) docBrand.textContent = c.brand;
+      if (docSignature.textContent !== c.signature) docSignature.textContent = c.signature;
+
+      const docSignYear = document.getElementById("cmpDocSignYear");
+      const docSignMonth = document.getElementById("cmpDocSignMonth");
+      const docSignDay = document.getElementById("cmpDocSignDay");
+      if (docSignYear.textContent !== c.signYear) docSignYear.textContent = c.signYear;
+      if (docSignMonth.textContent !== c.signMonth) docSignMonth.textContent = c.signMonth;
+      if (docSignDay.textContent !== c.signDay) docSignDay.textContent = c.signDay;
+    }
+
+    function initComplaintBindings() {
+      const docSigner = document.getElementById("cmpDocSigner");
+      const inpSigner = document.getElementById("cmpInpSigner");
+
+      inpSigner.addEventListener("input", () => {
+        appState.complaint.signer = inpSigner.value;
+        docSigner.textContent = inpSigner.value;
+        saveAppState();
+      });
+      docSigner.addEventListener("input", () => {
+        appState.complaint.signer = docSigner.textContent;
+        inpSigner.value = docSigner.textContent;
+        saveAppState();
+      });
+
+      // 身分證字號三方同步（上方工具列 + 上方基本資料 + 下方簽章欄）
+      const docIdTop = document.getElementById("cmpDocIdTop");
+      const docIdBottom = document.getElementById("cmpDocIdBottom");
+      const inpIdNo = document.getElementById("cmpInpIdNo");
+
+      const syncIdValue = (val, source) => {
+        const upper = String(val || "").toUpperCase();
+        appState.complaint.idNo = upper;
+        if (source !== "inp") inpIdNo.value = upper;
+        if (source !== "top") docIdTop.textContent = upper;
+        if (source !== "bottom") docIdBottom.textContent = upper;
+        saveAppState();
+      };
+
+      inpIdNo.addEventListener("input", () => syncIdValue(inpIdNo.value, "inp"));
+      docIdTop.addEventListener("input", () => syncIdValue(docIdTop.textContent, "top"));
+      docIdBottom.addEventListener("input", () => syncIdValue(docIdBottom.textContent, "bottom"));
+
+      // 聯絡電話同步
+      const docPhone = document.getElementById("cmpDocPhone");
+      const inpPhone = document.getElementById("cmpInpPhone");
+      inpPhone.addEventListener("input", () => {
+        appState.complaint.phone = inpPhone.value;
+        docPhone.textContent = inpPhone.value;
+        saveAppState();
+      });
+      docPhone.addEventListener("input", () => {
+        appState.complaint.phone = docPhone.textContent;
+        inpPhone.value = docPhone.textContent;
+        saveAppState();
+      });
+
+      // 公司名稱、服務店別、服務品牌、簽名欄位直接編輯
+      const bindPlainDocField = (id, key) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          appState.complaint[key] = el.textContent;
+          saveAppState();
+        });
+      };
+      bindPlainDocField("cmpDocCompanyTop", "companyTop");
+      bindPlainDocField("cmpDocCompanyBottom", "companyBottom");
+      bindPlainDocField("cmpDocBranch", "branch");
+      bindPlainDocField("cmpDocBrand", "brand");
+      bindPlainDocField("cmpDocSignature", "signature");
+
+      // 簽約年月日欄位
+      const dateIds = [
+        { id: "cmpDocSignYear", key: "signYear" },
+        { id: "cmpDocSignMonth", key: "signMonth" },
+        { id: "cmpDocSignDay", key: "signDay" }
+      ];
+      dateIds.forEach(({ id, key }, idx) => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", () => {
+          appState.complaint[key] = sanitizeDigits(el.textContent);
+          saveAppState();
+        });
+        el.addEventListener("blur", () => {
+          el.textContent = appState.complaint[key];
+          saveAppState();
+        });
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (idx + 1 < dateIds.length) {
+              document.getElementById(dateIds[idx + 1].id).focus();
+            } else {
+              el.blur();
+            }
+          }
+        });
+      });
+
+      // 帶入今日簽約日期（民國115年）
+      document.getElementById("cmpBtnFillToday115").addEventListener("click", () => {
+        const now = new Date();
+        const rocYear = now.getFullYear() - 1911;
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+
+        appState.complaint.signYear = String(rocYear);
+        appState.complaint.signMonth = String(m);
+        appState.complaint.signDay = String(d);
+        renderComplaintForm();
+        saveAppState();
+        showToast(`已帶入簽約日期：民國 ${rocYear} 年 ${m} 月 ${d} 日`);
+      });
+
+      // 清空個人資料（列印空白單）
+      document.getElementById("cmpBtnClearBlank").addEventListener("click", () => {
+        appState.complaint = {
+          ...appState.complaint,
+          signer: "",
+          idNo: "",
+          phone: "",
+          signature: "",
+          signYear: "",
+          signMonth: "",
+          signDay: ""
+        };
+        renderComplaintForm();
+        saveAppState();
+        showToast("已清空個人資料與簽約日期（可直接列印空白單）");
+      });
+    }
+
+    // =====================================================================
+    // 【版面四】不老松 排休表子模式切換 (班別排休表 / 中清三個月預排表)
+    // =====================================================================
+    const subTabBtnShift = document.getElementById("subTabBtnShift");
+    const subTabBtnTeam = document.getElementById("subTabBtnTeam");
+    const subCtrlShift = document.getElementById("subCtrlShift");
+    const subCtrlTeam = document.getElementById("subCtrlTeam");
+    const subCtrlTeamExtra = document.getElementById("subCtrlTeamExtra");
+    const viewSubShift = document.getElementById("viewSubShift");
+    const viewSubTeam = document.getElementById("viewSubTeam");
+
+    function switchScheduleSubTab(subName) {
+      appState.scheduleSubTab = subName;
+      saveAppState();
+
+      if (subName === "shift") {
+        subTabBtnShift.className = "px-3 py-1 rounded-lg font-bold bg-white text-slate-900 shadow-xs border border-amber-300 transition";
+        subTabBtnTeam.className = "px-3 py-1 rounded-lg font-medium text-slate-700 hover:text-slate-900 transition";
+        subCtrlShift.classList.remove("hidden");
+        subCtrlTeam.classList.add("hidden");
+        subCtrlTeamExtra.classList.add("hidden");
+        viewSubShift.classList.remove("hidden-view");
+        viewSubTeam.classList.add("hidden-view");
+        tipBannerText.innerHTML = '💡 <strong>版面四（班別排休表・A4直式）：</strong>右側 15 欄班別格完全等寬，早午晚班以雙紅線分隔；點擊左側「日期」欄可切換紅字假日／黑字平日；支持方向鍵快速移動。';
+      } else {
+        subTabBtnTeam.className = "px-3 py-1 rounded-lg font-bold bg-white text-slate-900 shadow-xs border border-amber-300 transition";
+        subTabBtnShift.className = "px-3 py-1 rounded-lg font-medium text-slate-700 hover:text-slate-900 transition";
+        subCtrlTeam.classList.remove("hidden");
+        subCtrlTeamExtra.classList.remove("hidden");
+        subCtrlShift.classList.add("hidden");
+        viewSubTeam.classList.remove("hidden-view");
+        viewSubShift.classList.add("hidden-view");
+        tipBannerText.innerHTML = '💡 <strong>版面四（中清員工預排休假表・A4橫向）：</strong>點擊「日期」或「星期」表頭可切換紅字假日／黑字平日；排班格輸入含「休」字樣自動累加右側「共休」欄，連續三個月滿版列印。';
+      }
+
+      updatePrintOrientation();
+    }
+
+    subTabBtnShift.addEventListener("click", () => switchScheduleSubTab("shift"));
+    subTabBtnTeam.addEventListener("click", () => switchScheduleSubTab("team"));
+
+    // =====================================================================
+    // 版面四-A 邏輯：班別排休表 (A4 直式單月滿版＋等寬格子＋雙紅線分隔)
+    // =====================================================================
+    const t1SelectYear = document.getElementById("t1SelectYear");
+    const t1SelectMonth = document.getElementById("t1SelectMonth");
+
+    function initTab1Selectors() {
+      t1SelectYear.innerHTML = "";
+      for (let y = 2024; y <= 2032; y++) {
+        const roc = y - 1911;
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = `${y}年(民國${roc}年)`;
+        if (y === appState.shift.year) opt.selected = true;
+        t1SelectYear.appendChild(opt);
+      }
+
+      t1SelectMonth.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `${m}月`;
+        if (m === appState.shift.month) opt.selected = true;
+        t1SelectMonth.appendChild(opt);
+      }
+    }
+
+    const SHIFT_TEXT_BINDINGS = [
+      { id: "sBrand", key: "brand" },
+      { id: "sQuotaRule", key: "quotaRule" },
+      { id: "sUpperSuffix", key: "upperSuffix" },
+      { id: "sLowerSuffix", key: "lowerSuffix" },
+      { id: "sWeekendRule1", key: "weekendRule1" },
+      { id: "sWeekendRule2", key: "weekendRule2" },
+      { id: "sEarlyTitle1", key: "earlyTitle1" },
+      { id: "sEarlyTime1", key: "earlyTime1" },
+      { id: "sMidTitle1", key: "midTitle1" },
+      { id: "sMidTime1", key: "midTime1" },
+      { id: "sNightTitle1", key: "nightTitle1" },
+      { id: "sNightTime1", key: "nightTime1" },
+      { id: "sEarlyTitle2", key: "earlyTitle2" },
+      { id: "sEarlyTime2", key: "earlyTime2" },
+      { id: "sMidTitle2", key: "midTitle2" },
+      { id: "sMidTime2", key: "midTime2" },
+      { id: "sNightTitle2", key: "nightTitle2" },
+      { id: "sNightTime2", key: "nightTime2" }
+    ];
+
+    function bindTab1EditableHeaders() {
+      SHIFT_TEXT_BINDINGS.forEach(({ id, key }) => {
+        const el = document.getElementById(id);
+        el.textContent = appState.shift.texts[key];
+        el.oninput = () => {
+          appState.shift.texts[key] = el.textContent;
+          saveAppState();
+        };
+      });
+
+      const m1El = document.getElementById("sMonthLabel1");
+      const m2El = document.getElementById("sMonthLabel2");
+
+      m1El.oninput = () => {
+        const ym = `${appState.shift.year}-${pad2(appState.shift.month)}`;
+        appState.shift.customMonthLabels[`${ym}-1`] = m1El.textContent;
+        saveAppState();
+      };
+
+      m2El.oninput = () => {
+        const ym = `${appState.shift.year}-${pad2(appState.shift.month)}`;
+        appState.shift.customMonthLabels[`${ym}-2`] = m2El.textContent;
+        saveAppState();
+      };
+    }
+
+    function focusCellEnd(el) {
+      if (!el) return;
+      el.focus();
+      try {
+        const range = document.createRange();
+        const sel = window.getSelection();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch (e) {}
+    }
+
+    function renderTab1ShiftTable() {
+      const year = appState.shift.year;
+      const month = appState.shift.month;
+      const ym = `${year}-${pad2(month)}`;
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      const upperRowsCount = 15;
+      const lowerRowsCount = daysInMonth - 15;
+      document.getElementById("shiftSectionUpper").style.flex = `${upperRowsCount + 2} 1 0`;
+      document.getElementById("shiftSectionLower").style.flex = `${lowerRowsCount + 2} 1 0`;
+
+      const m1El = document.getElementById("sMonthLabel1");
+      const m2El = document.getElementById("sMonthLabel2");
+      m1El.textContent = appState.shift.customMonthLabels[`${ym}-1`] ?? `${month}月`;
+      m2El.textContent = appState.shift.customMonthLabels[`${ym}-2`] ?? `${month}月`;
+
+      const tbodyUpper = document.getElementById("shiftBodyUpper");
+      const tbodyLower = document.getElementById("shiftBodyLower");
+      tbodyUpper.innerHTML = "";
+      tbodyLower.innerHTML = "";
+
+      function buildDayRow(day) {
+        const tr = document.createElement("tr");
+        tr.className = "shift-day-row";
+
+        const dow = new Date(year, month - 1, day).getDay();
+        const weekdayZh = WEEKDAYS_ZH[dow];
+        const isRed = isRedDayFor(appState.shift.manualHolidayOverrides, year, month, day);
+        const holidayName = getHolidayName(year, month, day);
+
+        const tdDate = document.createElement("td");
+        tdDate.className = "shift-date-cell";
+        if (isRed) tdDate.classList.add("is-red-holiday");
+        tdDate.textContent = `${day}(${weekdayZh})`;
+        tdDate.setAttribute(
+          "data-tooltip",
+          holidayName ? `${holidayName}（點擊切換紅/黑字）` : "點擊切換紅字假日 / 黑字平日"
+        );
+        tdDate.addEventListener("click", () => {
+          const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+          appState.shift.manualHolidayOverrides[fullKey] = !isRed;
+          saveAppState();
+          renderTab1ShiftTable();
+          showToast(`已將 ${month}/${day} 設為${!isRed ? "紅字假日" : "黑字平日"}`);
+        });
+        tr.appendChild(tdDate);
+
+        for (let colIdx = 0; colIdx < 15; colIdx++) {
+          const td = document.createElement("td");
+          if (colIdx === 3 || colIdx === 10) td.classList.add("double-red-right");
+          if (colIdx === 4 || colIdx === 11) td.classList.add("double-red-after");
+
+          const cellKey = `${ym}|d${day}|c${colIdx}`;
+          const div = document.createElement("div");
+          div.className = "shift-cell-input";
+          div.contentEditable = "true";
+          div.dataset.day = String(day);
+          div.dataset.col = String(colIdx);
+
+          if (appState.shift.cells[cellKey]) {
+            div.textContent = appState.shift.cells[cellKey];
+          }
+
+          div.addEventListener("input", () => {
+            appState.shift.cells[cellKey] = div.textContent;
+            saveAppState();
+          });
+
+          div.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              if (day + 1 <= daysInMonth) {
+                focusCellEnd(document.querySelector(`.shift-cell-input[data-day="${day + 1}"][data-col="${colIdx}"]`));
+              } else {
+                div.blur();
+              }
+            } else if (e.key === "ArrowDown" && day < daysInMonth) {
+              e.preventDefault();
+              focusCellEnd(document.querySelector(`.shift-cell-input[data-day="${day + 1}"][data-col="${colIdx}"]`));
+            } else if (e.key === "ArrowUp" && day > 1) {
+              e.preventDefault();
+              focusCellEnd(document.querySelector(`.shift-cell-input[data-day="${day - 1}"][data-col="${colIdx}"]`));
+            } else if (e.key === "ArrowRight") {
+              const sel = window.getSelection();
+              if ((!sel || sel.anchorOffset === div.textContent.length) && colIdx < 14) {
+                e.preventDefault();
+                focusCellEnd(document.querySelector(`.shift-cell-input[data-day="${day}"][data-col="${colIdx + 1}"]`));
+              }
+            } else if (e.key === "ArrowLeft") {
+              const sel = window.getSelection();
+              if ((!sel || sel.anchorOffset === 0) && colIdx > 0) {
+                e.preventDefault();
+                focusCellEnd(document.querySelector(`.shift-cell-input[data-day="${day}"][data-col="${colIdx - 1}"]`));
+              }
+            }
+          });
+
+          td.appendChild(div);
+          tr.appendChild(td);
+        }
+        return tr;
+      }
+
+      for (let d = 1; d <= 15; d++) tbodyUpper.appendChild(buildDayRow(d));
+      for (let d = 16; d <= daysInMonth; d++) tbodyLower.appendChild(buildDayRow(d));
+    }
+
+    function shiftTab1Month(delta) {
+      let total = appState.shift.year * 12 + (appState.shift.month - 1) + delta;
+      let y = Math.floor(total / 12);
+      let m = (total % 12) + 1;
+      if (y < 2024) { y = 2024; m = 1; }
+      if (y > 2032) { y = 2032; m = 12; }
+      appState.shift.year = y;
+      appState.shift.month = m;
+      t1SelectYear.value = y;
+      t1SelectMonth.value = m;
+      saveAppState();
+      renderTab1ShiftTable();
+    }
+
+    t1SelectYear.addEventListener("change", (e) => {
+      appState.shift.year = Number(e.target.value);
+      saveAppState();
+      renderTab1ShiftTable();
     });
 
-    // +1年 (續約) 按鈕
-    document.getElementById("btnPlusOneYear").addEventListener("click", () => {
-      const sy = parseInt(dateState.startYear, 10) || 115;
-      const ey = parseInt(dateState.endYear, 10) || 115;
-      dateState.startYear = String(sy + 1);
-      dateState.endYear = String(ey + 1);
-      renderDatesToUI();
-      notifySaved();
+    t1SelectMonth.addEventListener("change", (e) => {
+      appState.shift.month = Number(e.target.value);
+      saveAppState();
+      renderTab1ShiftTable();
     });
 
-    // 重設為 115 年預設按鈕
-    document.getElementById("btnResetDate").addEventListener("click", () => {
-      dateState = { ...DEFAULT_DATES };
-      renderDatesToUI();
-      notifySaved();
+    document.getElementById("t1PrevMonth").addEventListener("click", () => shiftTab1Month(-1));
+    document.getElementById("t1NextMonth").addEventListener("click", () => shiftTab1Month(1));
+
+    document.getElementById("t1BtnThisMonth").addEventListener("click", () => {
+      const now = new Date();
+      appState.shift.year = now.getFullYear();
+      appState.shift.month = now.getMonth() + 1;
+      t1SelectYear.value = appState.shift.year;
+      t1SelectMonth.value = appState.shift.month;
+      saveAppState();
+      renderTab1ShiftTable();
+      showToast(`已切換至本月 (${appState.shift.year}年${appState.shift.month}月)`);
     });
 
-    // 列印按鈕
-    document.getElementById("btnPrint").addEventListener("click", () => {
-      window.print();
+    document.getElementById("t1BtnNextMonthDefault").addEventListener("click", () => {
+      const nm = getNextMonthDate();
+      appState.shift.year = nm.year;
+      appState.shift.month = nm.month;
+      t1SelectYear.value = nm.year;
+      t1SelectMonth.value = nm.month;
+      saveAppState();
+      renderTab1ShiftTable();
+      showToast(`已切換至次月 (${nm.year}年${nm.month}月)`);
     });
 
-    // 初始化
-    loadSavedDates();
-    renderDatesToUI();
+    document.getElementById("t1BtnClearMonth").addEventListener("click", () => {
+      const ym = `${appState.shift.year}-${pad2(appState.shift.month)}`;
+      openConfirmModal(
+        `確認清除 ${appState.shift.year}年${appState.shift.month}月 排休資料？`,
+        "這將清除該月份所有已填寫的員工編號與手動切換的紅字假日標記。",
+        () => {
+          Object.keys(appState.shift.cells).forEach((k) => {
+            if (k.startsWith(`${ym}|`)) delete appState.shift.cells[k];
+          });
+          Object.keys(appState.shift.manualHolidayOverrides).forEach((k) => {
+            if (k.startsWith(`${ym}-`)) delete appState.shift.manualHolidayOverrides[k];
+          });
+          saveAppState();
+          renderTab1ShiftTable();
+          showToast("已清除當月排休資料");
+        }
+      );
+    });
+
+    document.getElementById("t1BtnResetTexts").addEventListener("click", () => {
+      openConfirmModal(
+        "確認重設所有標題與班別文字？",
+        "這將把頂部標題、排休名額限制、黃底橫幅文字與早/午/晚班時段還原為預設值。",
+        () => {
+          appState.shift.texts = { ...DEFAULT_SHIFT_TEXTS };
+          appState.shift.customMonthLabels = {};
+          bindTab1EditableHeaders();
+          saveAppState();
+          renderTab1ShiftTable();
+          showToast("已重設所有標題與班別文字");
+        }
+      );
+    });
+
+    // =====================================================================
+    // 版面四-B 邏輯：中清 員工預排休假表 (A4 橫式連續三個月滿版)
+    // =====================================================================
+    const t2SelectYear = document.getElementById("t2SelectYear");
+    const t2SelectMonth = document.getElementById("t2SelectMonth");
+    const t2InputTitle = document.getElementById("t2InputTitle");
+    const t2InputDept = document.getElementById("t2InputDept");
+    const t2ChkDiagonal = document.getElementById("t2ChkDiagonal");
+    const t2ChkHolidayBg = document.getElementById("t2ChkHolidayBg");
+    const t2ChkAutoTotal = document.getElementById("t2ChkAutoTotal");
+    const t2EmpPanel = document.getElementById("t2EmpPanel");
+    const t2EmpListContainer = document.getElementById("t2EmpListContainer");
+    const t2EmpCountBadge = document.getElementById("t2EmpCountBadge");
+    const t2InputNewEmp = document.getElementById("t2InputNewEmp");
+
+    function syncTab2Controls() {
+      t2SelectYear.innerHTML = "";
+      for (let y = 2020; y <= 2035; y++) {
+        const roc = y - 1911;
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = `${y}年(民國${roc}年)`;
+        if (y === appState.team.year) opt.selected = true;
+        t2SelectYear.appendChild(opt);
+      }
+
+      t2SelectMonth.innerHTML = "";
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `自${m}月起(共3個月)`;
+        if (m === appState.team.month) opt.selected = true;
+        t2SelectMonth.appendChild(opt);
+      }
+
+      t2InputTitle.value = appState.team.title;
+      t2InputDept.value = appState.team.dept;
+      t2ChkDiagonal.checked = appState.team.showDiagonal;
+      t2ChkHolidayBg.checked = appState.team.showHolidayBg;
+      t2ChkAutoTotal.checked = appState.team.autoFillTotal;
+    }
+
+    function renderTab2EmployeeManager() {
+      t2EmpCountBadge.textContent = appState.team.employees.length;
+      t2EmpListContainer.innerHTML = "";
+
+      appState.team.employees.forEach((name, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "flex items-center gap-1 bg-white border border-slate-300 rounded-lg px-2 py-0.5 shadow-xs";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.value = name;
+        input.className = "w-14 text-xs font-medium text-slate-800 focus:outline-none focus:text-blue-700";
+        input.addEventListener("input", (e) => {
+          appState.team.employees[idx] = e.target.value;
+          saveAppState();
+          renderTab2Tables();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "text-slate-400 hover:text-red-600 font-bold text-xs px-1";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          if (appState.team.employees.length <= 1) {
+            showToast("至少需保留一位人員");
+            return;
+          }
+          appState.team.employees.splice(idx, 1);
+          saveAppState();
+          renderTab2EmployeeManager();
+          renderTab2Tables();
+        });
+
+        chip.appendChild(input);
+        chip.appendChild(delBtn);
+        t2EmpListContainer.appendChild(chip);
+      });
+    }
+
+    function calcEmpRestCount(ymKey, empIdx, daysInMonth) {
+      let count = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const val = appState.team.cellData[`${ymKey}|${empIdx}|d${d}`] || "";
+        if (val.includes("休")) count += 1;
+      }
+      return count > 0 ? String(count) : "";
+    }
+
+    function createTab2MonthTable(year, month) {
+      const rocYear = year - 1911;
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const ymKey = `${year}-${pad2(month)}`;
+
+      let redDayCount = 0;
+      const dayMeta = [];
+      for (let d = 1; d <= 31; d++) {
+        if (d <= daysInMonth) {
+          const dow = new Date(year, month - 1, d).getDay();
+          const red = isRedDayFor(appState.team.manualHolidayOverrides, year, month, d);
+          const holidayName = getHolidayName(year, month, d);
+          if (red) redDayCount++;
+          dayMeta.push({ exists: true, day: d, dow, weekdayZh: WEEKDAYS_ZH[dow], red, holidayName });
+        } else {
+          dayMeta.push({ exists: false });
+        }
+      }
+
+      const table = document.createElement("table");
+      table.className = "schedule-table";
+
+      const colgroup = document.createElement("colgroup");
+      const colDept = document.createElement("col");
+      colDept.className = "col-dept";
+      colgroup.appendChild(colDept);
+
+      const colName = document.createElement("col");
+      colName.className = "col-name";
+      colgroup.appendChild(colName);
+
+      for (let i = 0; i < 31; i++) {
+        const colDay = document.createElement("col");
+        colDay.className = "col-day";
+        colgroup.appendChild(colDay);
+      }
+
+      const colTotal = document.createElement("col");
+      colTotal.className = "col-total";
+      colgroup.appendChild(colTotal);
+      table.appendChild(colgroup);
+
+      const tbody = document.createElement("tbody");
+
+      // 標題列
+      const trTitle = document.createElement("tr");
+      trTitle.className = "row-title";
+
+      const thTitle = document.createElement("th");
+      thTitle.colSpan = 33;
+      thTitle.innerHTML = `${escapeHtml(appState.team.title)}&nbsp;&nbsp;&nbsp;&nbsp;${rocYear}年 ${month}月`;
+      trTitle.appendChild(thTitle);
+
+      const tdTopTotal = document.createElement("td");
+      const divTopTotal = document.createElement("div");
+      divTopTotal.className = "editable-cell top-right-total";
+      divTopTotal.contentEditable = "true";
+
+      if (Object.prototype.hasOwnProperty.call(appState.team.customTopTotals, ymKey)) {
+        divTopTotal.textContent = appState.team.customTopTotals[ymKey];
+      } else {
+        divTopTotal.textContent = appState.team.autoFillTotal ? `${redDayCount}天` : "";
+        if (appState.team.autoFillTotal) divTopTotal.classList.add("is-auto-hint");
+      }
+
+      divTopTotal.addEventListener("input", () => {
+        appState.team.customTopTotals[ymKey] = divTopTotal.textContent;
+        divTopTotal.classList.remove("is-auto-hint");
+        saveAppState();
+      });
+      tdTopTotal.appendChild(divTopTotal);
+      trTitle.appendChild(tdTopTotal);
+      tbody.appendChild(trTitle);
+
+      // 日期列
+      const trDate = document.createElement("tr");
+      trDate.className = "row-date";
+
+      const thDateLabel = document.createElement("th");
+      thDateLabel.colSpan = 2;
+      thDateLabel.textContent = "日期";
+      trDate.appendChild(thDateLabel);
+
+      dayMeta.forEach((meta) => {
+        const th = document.createElement("th");
+        if (meta.exists) {
+          th.textContent = meta.day;
+          th.classList.add("date-clickable");
+          if (meta.red) th.classList.add("is-holiday-text", "is-holiday-bg");
+          th.setAttribute(
+            "data-tooltip",
+            meta.holidayName ? `${meta.holidayName}（點擊切換紅/黑字）` : "點擊切換紅字假日 / 黑字平日"
+          );
+          th.addEventListener("click", () => toggleTab2DayHoliday(year, month, meta.day));
+        }
+        trDate.appendChild(th);
+      });
+
+      const thTotalLabel = document.createElement("th");
+      thTotalLabel.textContent = "共休";
+      trDate.appendChild(thTotalLabel);
+      tbody.appendChild(trDate);
+
+      // 星期列
+      const trWeek = document.createElement("tr");
+      trWeek.className = "row-week";
+
+      const thDeptLabel = document.createElement("th");
+      thDeptLabel.textContent = "部門";
+      trWeek.appendChild(thDeptLabel);
+
+      const thEmpLabel = document.createElement("th");
+      thEmpLabel.textContent = "人員";
+      trWeek.appendChild(thEmpLabel);
+
+      dayMeta.forEach((meta) => {
+        const th = document.createElement("th");
+        if (meta.exists) {
+          th.textContent = meta.weekdayZh;
+          th.classList.add("date-clickable");
+          if (meta.red) th.classList.add("is-holiday-text", "is-holiday-bg");
+          if (meta.holidayName) th.setAttribute("data-tooltip", `${meta.holidayName}（點擊切換紅/黑字）`);
+          th.addEventListener("click", () => toggleTab2DayHoliday(year, month, meta.day));
+        }
+        trWeek.appendChild(th);
+      });
+
+      const thWeekEnd = document.createElement("th");
+      trWeek.appendChild(thWeekEnd);
+      tbody.appendChild(trWeek);
+
+      // 員工資料列
+      appState.team.employees.forEach((empName, empIdx) => {
+        const trEmp = document.createElement("tr");
+        trEmp.className = "row-emp";
+
+        if (empIdx === 0) {
+          const tdDept = document.createElement("td");
+          tdDept.rowSpan = appState.team.employees.length;
+          tdDept.className = "dept-vertical";
+          tdDept.textContent = appState.team.dept;
+          trEmp.appendChild(tdDept);
+        }
+
+        const tdName = document.createElement("td");
+        tdName.textContent = empName;
+        tdName.style.fontWeight = "600";
+        trEmp.appendChild(tdName);
+
+        const totalKey = `${ymKey}|${empIdx}|total`;
+        const divEmpTotal = document.createElement("div");
+        divEmpTotal.className = "editable-cell";
+        divEmpTotal.style.fontSize = "11.5px";
+        divEmpTotal.style.fontWeight = "700";
+        divEmpTotal.contentEditable = "true";
+
+        dayMeta.forEach((meta, idx) => {
+          const td = document.createElement("td");
+          if (meta.exists) {
+            td.classList.add("diagonal-cell");
+            if (meta.red) td.classList.add("is-holiday-bg");
+          }
+          const cellKey = `${ymKey}|${empIdx}|d${idx + 1}`;
+          const div = document.createElement("div");
+          div.className = "editable-cell";
+          div.contentEditable = "true";
+          if (appState.team.cellData[cellKey]) {
+            div.textContent = appState.team.cellData[cellKey];
+          }
+          div.addEventListener("input", () => {
+            appState.team.cellData[cellKey] = div.textContent;
+            if (!Object.prototype.hasOwnProperty.call(appState.team.customEmpTotals, totalKey)) {
+              divEmpTotal.textContent = calcEmpRestCount(ymKey, empIdx, daysInMonth);
+            }
+            saveAppState();
+          });
+          td.appendChild(div);
+          trEmp.appendChild(td);
+        });
+
+        const tdEmpTotal = document.createElement("td");
+        if (Object.prototype.hasOwnProperty.call(appState.team.customEmpTotals, totalKey)) {
+          divEmpTotal.textContent = appState.team.customEmpTotals[totalKey];
+        } else {
+          divEmpTotal.textContent = calcEmpRestCount(ymKey, empIdx, daysInMonth);
+        }
+
+        divEmpTotal.addEventListener("input", () => {
+          const txt = divEmpTotal.textContent.trim();
+          if (txt === "") {
+            delete appState.team.customEmpTotals[totalKey];
+          } else {
+            appState.team.customEmpTotals[totalKey] = divEmpTotal.textContent;
+          }
+          saveAppState();
+        });
+        tdEmpTotal.appendChild(divEmpTotal);
+        trEmp.appendChild(tdEmpTotal);
+
+        tbody.appendChild(trEmp);
+      });
+
+      table.appendChild(tbody);
+      return table;
+    }
+
+    function toggleTab2DayHoliday(year, month, day) {
+      const fullKey = `${year}-${pad2(month)}-${pad2(day)}`;
+      const ymKey = `${year}-${pad2(month)}`;
+      const current = isRedDayFor(appState.team.manualHolidayOverrides, year, month, day);
+      appState.team.manualHolidayOverrides[fullKey] = !current;
+      delete appState.team.customTopTotals[ymKey];
+      saveAppState();
+      renderTab2Tables();
+      showToast(`已將 ${month}/${day} 設為${!current ? "紅字假日" : "黑字平日"}`);
+    }
+
+    function renderTab2Tables() {
+      viewSubTeam.innerHTML = "";
+      viewSubTeam.classList.toggle("show-holiday-bg", appState.team.showHolidayBg);
+      viewSubTeam.classList.toggle("show-diagonal", appState.team.showDiagonal);
+
+      for (let offset = 0; offset < 3; offset++) {
+        let targetYear = appState.team.year;
+        let targetMonth = appState.team.month + offset;
+        while (targetMonth > 12) {
+          targetMonth -= 12;
+          targetYear += 1;
+        }
+        viewSubTeam.appendChild(createTab2MonthTable(targetYear, targetMonth));
+      }
+    }
+
+    function shiftTab2Month(delta) {
+      let totalMonths = appState.team.year * 12 + (appState.team.month - 1) + delta;
+      let y = Math.floor(totalMonths / 12);
+      let m = (totalMonths % 12) + 1;
+      if (y < 2020) { y = 2020; m = 1; }
+      if (y > 2035) { y = 2035; m = 12; }
+      appState.team.year = y;
+      appState.team.month = m;
+      t2SelectYear.value = y;
+      t2SelectMonth.value = m;
+      saveAppState();
+      renderTab2Tables();
+    }
+
+    t2SelectYear.addEventListener("change", (e) => {
+      appState.team.year = Number(e.target.value);
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    t2SelectMonth.addEventListener("change", (e) => {
+      appState.team.month = Number(e.target.value);
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    document.getElementById("t2PrevQuarter").addEventListener("click", () => shiftTab2Month(-3));
+    document.getElementById("t2NextQuarter").addEventListener("click", () => shiftTab2Month(3));
+
+    t2InputTitle.addEventListener("input", (e) => {
+      appState.team.title = e.target.value;
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    t2InputDept.addEventListener("input", (e) => {
+      appState.team.dept = e.target.value;
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    t2ChkDiagonal.addEventListener("change", (e) => {
+      appState.team.showDiagonal = e.target.checked;
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    t2ChkHolidayBg.addEventListener("change", (e) => {
+      appState.team.showHolidayBg = e.target.checked;
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    t2ChkAutoTotal.addEventListener("change", (e) => {
+      appState.team.autoFillTotal = e.target.checked;
+      appState.team.customTopTotals = {};
+      saveAppState();
+      renderTab2Tables();
+    });
+
+    document.getElementById("t2BtnToggleEmp").addEventListener("click", () => {
+      t2EmpPanel.classList.toggle("hidden");
+    });
+
+    document.getElementById("t2BtnAddEmp").addEventListener("click", () => {
+      const name = t2InputNewEmp.value.trim();
+      if (!name) {
+        showToast("請輸入新人員姓名");
+        return;
+      }
+      appState.team.employees.push(name);
+      t2InputNewEmp.value = "";
+      saveAppState();
+      renderTab2EmployeeManager();
+      renderTab2Tables();
+      showToast(`已新增人員「${name}」`);
+    });
+
+    t2InputNewEmp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("t2BtnAddEmp").click();
+    });
+
+    document.getElementById("t2BtnClearCells").addEventListener("click", () => {
+      openConfirmModal(
+        "確認清空所有填寫內容？",
+        "這將清除所有月份表格內手動輸入的排班記號、個人共休天數，以及手動切換的假日標記。",
+        () => {
+          appState.team.cellData = {};
+          appState.team.customTopTotals = {};
+          appState.team.customEmpTotals = {};
+          appState.team.manualHolidayOverrides = {};
+          saveAppState();
+          renderTab2Tables();
+          showToast("已清空所有填寫內容");
+        }
+      );
+    });
+
+    document.getElementById("t2BtnResetDefault").addEventListener("click", () => {
+      openConfirmModal(
+        "確認重置為預設名單與設定？",
+        "這將還原預設標題「中清 員工預排休假表」、部門「毛巾部」與 6 位預設員工名單。",
+        () => {
+          appState.team.title = "中清 員工預排休假表";
+          appState.team.dept = "毛巾部";
+          appState.team.employees = [...DEFAULT_EMPLOYEES];
+          syncTab2Controls();
+          saveAppState();
+          renderTab2EmployeeManager();
+          renderTab2Tables();
+          showToast("已還原預設部門與人員名單");
+        }
+      );
+    });
+
+    // =====================================================================
+    // 系統啟動初始化
+    // =====================================================================
+    loadAppState();
+
+    initContract1Bindings();
+    renderContract1();
+
+    initContract2Bindings();
+    renderContract2();
+
+    initComplaintBindings();
+    renderComplaintForm();
+
+    initTab1Selectors();
+    bindTab1EditableHeaders();
+    renderTab1ShiftTable();
+
+    syncTab2Controls();
+    renderTab2EmployeeManager();
+    renderTab2Tables();
+
+    switchMainTab(appState.mainTab);
   </script>
 </body>
 </html>
